@@ -1,0 +1,9 @@
+# IDE / editor
+.idea/
+.vscode/
+.zed/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,35 @@
+name: Check links
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly external-link re-check (Mondays 02:00 UTC)
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+jobs:
+  link-checker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Link Checker
+        id: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: |
+            --no-progress
+            --include-fragments
+            .
+          # Fail the action on broken links
+          fail: true
+
+      - name: Suggestions
+        if: failure()
+        run: |
+          echo -e "\nPlease review the links reported in the Link Checker step above."
+          echo "If a link is valid but fails due to a CAPTCHA challenge, IP blocking, login requirements, etc.,"
+          echo "consider adding such links to a .lycheeignore file to bypass future checks."
+          exit 1
