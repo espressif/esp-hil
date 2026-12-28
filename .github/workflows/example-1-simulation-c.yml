@@ -2,7 +2,8 @@ name: Example 1 — Simulation (C / ESP-IDF)
 
 # Validates examples/1-simulation-hello-world/c: the Level 1
 # simulation-first method, C (ESP-IDF) flavor. Runs when that directory
-# changes, or manually from the Actions tab.
+# changes, or manually from the Actions tab. Both scenarios run in one
+# job so the firmware is built once (the second build is a no-op).
 
 on:
   workflow_dispatch:
@@ -15,8 +16,8 @@ on:
       - 'examples/1-simulation-hello-world/c/**'
 
 jobs:
-  espemu:
-    name: esp-emu scenario
+  simulation:
+    name: esp-emu + Wokwi scenarios
     runs-on: ubuntu-latest
     container: espressif/idf:release-v6.2
     steps:
@@ -27,20 +28,6 @@ jobs:
 
       - name: Ensure esp-emu is on PATH
         run: echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: Run esp-emu scenario
-        run: |
-          # The container image ships ESP-IDF but does not put idf.py on
-          # PATH; source the export script first (IDF_PATH is set in the
-          # image, /opt/esp/idf as fallback).
-          . "${IDF_PATH:-/opt/esp/idf}/export.sh"
-          ./examples/1-simulation-hello-world/c/run-esp-emu.sh
-
-  wokwi:
-    name: Wokwi scenario
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
 
       - name: Install wokwi-cli
         # Direct download from GitHub Releases (the official alternative in
@@ -59,13 +46,22 @@ jobs:
           chmod +x "$HOME/.local/bin/wokwi-cli"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Run esp-emu scenario
+        run: |
+          # The container image ships ESP-IDF but does not put idf.py on
+          # PATH; source the export script first (IDF_PATH is set in the
+          # image, /opt/esp/idf as fallback).
+          . "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          ./examples/1-simulation-hello-world/c/run-esp-emu.sh
+
       - name: Run Wokwi scenario
         env:
           WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
         run: |
           if [ -z "$WOKWI_CLI_TOKEN" ]; then
             echo "WOKWI_CLI_TOKEN secret is not set — skipping the Wokwi scenario."
-            echo "Set the repository secret to enable this job (token: https://wokwi.com/dashboard/ci)."
+            echo "Set the repository secret to enable this step (token: https://wokwi.com/dashboard/ci)."
             exit 0
           fi
+          . "${IDF_PATH:-/opt/esp/idf}/export.sh"
           ./examples/1-simulation-hello-world/c/run-wokwi.sh

@@ -3,7 +3,7 @@ name: Example 1 — Simulation (MicroPython)
 # Validates examples/1-simulation-hello-world/micropython: the Level 1
 # simulation-first method, MicroPython flavor. The hello-world check runs
 # through the REPL (no compiled script). Runs when that directory changes,
-# or manually from the Actions tab.
+# or manually from the Actions tab. Both scenarios run in one job.
 
 on:
   workflow_dispatch:
@@ -16,8 +16,8 @@ on:
       - 'examples/1-simulation-hello-world/micropython/**'
 
 jobs:
-  espemu:
-    name: esp-emu scenario
+  simulation:
+    name: esp-emu + Wokwi scenarios
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,15 +27,6 @@ jobs:
 
       - name: Ensure esp-emu is on PATH
         run: echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: Run esp-emu scenario
-        run: ./examples/1-simulation-hello-world/micropython/run-esp-emu.sh
-
-  wokwi:
-    name: Wokwi scenario
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
 
       - name: Install wokwi-cli
         # Direct download from GitHub Releases (the official alternative in
@@ -54,13 +45,16 @@ jobs:
           chmod +x "$HOME/.local/bin/wokwi-cli"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Run esp-emu scenario
+        run: ./examples/1-simulation-hello-world/micropython/run-esp-emu.sh
+
       - name: Run Wokwi scenario
         env:
           WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
         run: |
           if [ -z "$WOKWI_CLI_TOKEN" ]; then
             echo "WOKWI_CLI_TOKEN secret is not set — skipping the Wokwi scenario."
-            echo "Set the repository secret to enable this job (token: https://wokwi.com/dashboard/ci)."
+            echo "Set the repository secret to enable this step (token: https://wokwi.com/dashboard/ci)."
             exit 0
           fi
           ./examples/1-simulation-hello-world/micropython/run-wokwi.sh
