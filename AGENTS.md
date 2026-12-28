@@ -2,11 +2,12 @@
 
 Instructions for AI agents working in the esp-hil repository.
 
-esp-hil is a **documentation-only** curated reference for Hardware-in-the-Loop
-(HIL) testing in the Espressif ecosystem: pointers, methods, and howtos.
-There is no build, no test suite, and no code to run. The only automated
-check is link validation (lychee). Humans: start with `README.md`;
-contributors: read `CONTRIBUTING.md`.
+esp-hil is a curated reference for Hardware-in-the-Loop (HIL) testing in the
+Espressif ecosystem: pointers, methods, howtos, and validated examples.
+The docs have no build or test suite; the only automated check is link
+validation (lychee). Examples under `examples/` have their own per-language
+GitHub Actions workflows. Humans: start with `README.md`; contributors: read
+`CONTRIBUTING.md`.
 
 ## Where things live
 
@@ -17,14 +18,17 @@ contributors: read `CONTRIBUTING.md`.
 | `methods/1-7` | the seven levels, simulation-first → long-term product support |
 | `howtos/` | focused guides: uart-handling-traps, flashing-protocols, health-check-firmware |
 | `pointers/tools.md` | curated tool references, grouped by role |
+| `examples/` | validated examples, one dir per method level, per-language subdirs |
 | `glossary.md` | definitions of terms used across the repo |
 | `.github/workflows/check-links.yml` | lychee link check (PR, push, weekly cron) |
 | `CONTRIBUTING.md` | editorial rules for human contributors |
 
 ## Rules
 
-- **No code, no orchestrator.** This repo holds guidance only. Do not add
-  executable frameworks, tool code, or automation scripts.
+- **Guidance first, no orchestrator.** This repo holds guidance. Do not add
+  executable frameworks or general-purpose tool code. Validated examples
+  under `examples/` are the exception: each is self-contained and
+  demonstrates one method.
 - **Espressif ecosystem focus.** Name Espressif tools and open, reproducible
   methods. Describe community coordination patterns by the role a component
   plays, not by brand. Do not add competitor chip-vendor or

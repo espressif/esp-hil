@@ -16,8 +16,10 @@ tool pointers.
 - **Pointers**: curated tool references, grouped by the role a tool plays.
 - **Glossary**: definitions of terms used across the repository.
 
-What does *not* belong here: executable frameworks, orchestrators, or tool
-code. This repository is guidance only — pointers, methods, and howtos.
+What does *not* belong here: executable frameworks, orchestrators, or
+general-purpose tool code. This repository is guidance — pointers, methods,
+and howtos — with validated examples that demonstrate the methods (see
+[`examples/`](examples/)).
 
 ## Editorial rules
 
@@ -55,5 +57,7 @@ login requirement, mention it in your pull request so it can be added to
 ## License
 
 By contributing, you agree that your submissions will be licensed under the
-same terms as this repository: [Creative Commons
-Attribution 4.0 International (CC-BY 4.0)](LICENSE).
+same terms as this repository: documentation under [Creative Commons
+Attribution 4.0 International (CC-BY 4.0)](LICENSE), example code under the
+[Apache License, Version 2.0](LICENSES/Apache-2.0.txt) with an SPDX header in
+each source file.

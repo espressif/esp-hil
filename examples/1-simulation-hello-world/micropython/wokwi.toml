@@ -1,0 +1,10 @@
+# Wokwi project configuration for the MicroPython hello-world example.
+# Paths are relative to this file.
+#
+# The firmware is the prebuilt MicroPython image for ESP32-C3 from
+# micropython.org (downloaded by the run scripts). The hello-world check
+# runs through the REPL: Wokwi's ESP32-C3 serial monitor captures UART0,
+# which is where MicroPython's console lives.
+[wokwi]
+version = 1
+firmware = 'build/ESP32_GENERIC_C3-20260824-v1.29.0.bin'

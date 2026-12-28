@@ -13,9 +13,9 @@ compliance-backed product test program.
 Hardware-in-the-Loop test setups. It helps you pick the approach that fits
 your project and shows you how to build it.
 
-**It is not** a framework, library, or orchestrator. There is no code to run
-and no tool to install here. It is guidance only, kept current as the
-ecosystem moves.
+**It is not** a framework, library, or orchestrator. It is guidance, kept
+current as the ecosystem moves — and each method comes with validated
+examples that demonstrate it works.
 
 ## Which level do you need?
 
@@ -67,6 +67,10 @@ workflow.
 
 ## License
 
-This work is licensed under the [Creative Commons Attribution 4.0
+The documentation is licensed under the [Creative Commons Attribution 4.0
 International](https://creativecommons.org/licenses/by/4.0/) license (CC-BY
 4.0). See [LICENSE](LICENSE) for the full text.
+
+The example code is licensed under the Apache License, Version 2.0, the same
+license as ESP-IDF. See [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)
+for the full text. Each source file carries its SPDX identifier.

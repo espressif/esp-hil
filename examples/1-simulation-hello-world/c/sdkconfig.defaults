@@ -1,0 +1,2 @@
+# The target is set by the run scripts: idf.py set-target esp32c3
+# Keep defaults minimal; this file exists so the project is self-contained.

@@ -1,0 +1,75 @@
+name: Example 1 — Simulation (TinyGo)
+
+# Validates examples/1-simulation-hello-world/tinygo: the Level 1
+# simulation-first method, TinyGo flavor. Runs when that directory
+# changes, or manually from the Actions tab.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/1-simulation-hello-world/tinygo/**'
+  pull_request:
+    paths:
+      - 'examples/1-simulation-hello-world/tinygo/**'
+
+jobs:
+  espemu:
+    name: esp-emu scenario
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Install TinyGo
+        run: |
+          # Pinned to the version this example was validated with.
+          curl -fsSL -o /tmp/tinygo.tar.gz https://github.com/tinygo-org/tinygo/releases/download/v0.41.1/tinygo0.41.1.linux-amd64.tar.gz
+          sudo tar -C /usr/local -xzf /tmp/tinygo.tar.gz
+          echo "/usr/local/tinygo/bin" >> $GITHUB_PATH
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Run esp-emu scenario
+        run: ./examples/1-simulation-hello-world/tinygo/run-esp-emu.sh
+
+  wokwi:
+    name: Wokwi scenario
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Install TinyGo
+        run: |
+          # Pinned to the version this example was validated with.
+          curl -fsSL -o /tmp/tinygo.tar.gz https://github.com/tinygo-org/tinygo/releases/download/v0.41.1/tinygo0.41.1.linux-amd64.tar.gz
+          sudo tar -C /usr/local -xzf /tmp/tinygo.tar.gz
+          echo "/usr/local/tinygo/bin" >> $GITHUB_PATH
+
+      - name: Install wokwi-cli
+        run: curl -L https://wokwi.com/ci/install.sh | sh
+
+      - name: Run Wokwi scenario
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+        run: |
+          if [ -z "$WOKWI_CLI_TOKEN" ]; then
+            echo "WOKWI_CLI_TOKEN secret is not set — skipping the Wokwi scenario."
+            echo "Set the repository secret to enable this job (token: https://wokwi.com/dashboard/ci)."
+            exit 0
+          fi
+          ./examples/1-simulation-hello-world/tinygo/run-wokwi.sh

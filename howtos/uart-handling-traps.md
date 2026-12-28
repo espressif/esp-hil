@@ -112,15 +112,60 @@ exactly like firmware crashes.
 - If boards share a hub with per-port power control, cycle power deliberately
   rather than letting brownouts do it randomly.
 
+## Trap 7: Simulators and emulators see different consoles
+
+The same firmware can print to a different console depending on the
+toolchain, and each simulation environment captures a different subset of
+consoles. This bites you as soon as you move firmware between a board, an
+emulator, and a simulator.
+
+**The traps:**
+
+- **Wokwi's serial monitor captures UART0 by default.** Firmware that prints
+  only to USB-Serial-JTAG looks dead in Wokwi, until you switch the chip to
+  the USB console with the `serialInterface: "USB_SERIAL_JTAG"` attribute on
+  the board part (and remove the `$serialMonitor` connections).
+- **esp-emu defaults to "auto" console detection.** Firmware that drives
+  USB-Serial-JTAG outside the ESP-IDF console layer never writes the console
+  selector, so "auto" shows nothing. Pass `--console usb-jtag` or
+  `--console uart0` explicitly.
+- **Toolchains pick different defaults.** ESP-IDF prints to UART0 with
+  USB-Serial-JTAG as secondary (visible everywhere). esp-hal's `esp-println`
+  auto-detects. TinyGo uses USB-Serial-JTAG. Arduino's `Serial` maps to
+  USB-Serial-JTAG (HWCDC) when
+  "USB CDC On Boot" is enabled. Interpreted firmware differs again:
+  MicroPython's REPL console is on UART0 in simulation, while CircuitPython's
+  ESP32-C3 REPL needs a USB-to-UART converter on UART0.
+- **Rust logging is baked in at build time.** `esp-println`'s logger reads
+  the `ESP_LOG` environment variable when you build, not when you run. An
+  `info!` line that never appears is usually a missing `ESP_LOG=info` at
+  build time, not a broken console.
+
+**The fix:**
+
+- For simulation, print to the console the simulator captures. If the
+  simulator can be pointed at the firmware's console, do that instead of
+  changing the firmware: Wokwi's `serialInterface: "USB_SERIAL_JTAG"`
+  attribute captures the USB console with no code change. Where that is not
+  available, a dual console is the robust pattern: UART0 for the simulators,
+  USB-Serial-JTAG for real hardware. The
+  [Level 1 example](../examples/1-simulation-hello-world/README.md#console-traps)
+  shows this per language.
+- In esp-emu, force the console (`--console usb-jtag` or `--console uart0`)
+  instead of relying on auto-detection.
+- TinyGo images have no ESP-IDF app descriptor, so Wokwi needs
+  `firmwareOffset: "0"` in `diagram.json` to boot them (see the example).
+
 ## Quick checklist
 
 Before declaring a rig "working", confirm:
 
 - [ ] You know which console (UART0 vs USB-Serial-JTAG) the firmware uses.
 - [ ] Test firmware pins its console (no auto-switch stealing output).
+- [ ] Simulation environments are told which console to capture.
 - [ ] Monitor baud matches the application (not the bootloader).
 - [ ] Boards are addressed by stable `by-id`, not volatile port names.
 - [ ] Reset path works for the board's state (including deep sleep).
 - [ ] USB hub is powered and within current budget.
 
-Fix these six and most "flaky HIL" reports disappear.
+Fix these and most "flaky HIL" reports disappear.

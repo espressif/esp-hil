@@ -1,0 +1,9 @@
+# Wokwi project configuration for the Arduino hello-world sketch.
+# Paths are relative to this file.
+#
+# The application-only image is enough: Wokwi supplies its own bootloader
+# and a default partition table for the ESP32-C3.
+[wokwi]
+version = 1
+firmware = 'build/hello.ino.bin'
+elf = 'build/hello.ino.elf'

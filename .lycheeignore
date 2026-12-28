@@ -1,0 +1,5 @@
+# Valid links that fail lychee's local TLS stack with a
+# "TLS protocol version mismatch" error (verified reachable with curl,
+# HTTP 200, 2026-12-28). Re-check periodically; remove if fixed upstream.
+https://docs\.wokwi\.com/wokwi-ci/cli-installation
+https://wokwi\.com/dashboard/ci

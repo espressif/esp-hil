@@ -1,0 +1,12 @@
+# Wokwi automation scenario: drive the MicroPython REPL.
+#
+# MicroPython boots to a REPL prompt; there is no compiled script to run.
+# The scenario waits for the prompt, sends print("Hello " + "world!"),
+# and asserts the output. The concatenation keeps the echoed input from
+# containing "Hello world", so the assertion only matches real output.
+name: 'hello-world'
+version: 1
+steps:
+  - wait-serial: '>>>'
+  - write-serial: "print(\"Hello \" + \"world!\")\n"
+  - wait-serial: 'Hello world'

@@ -85,6 +85,15 @@ debugging) that work with or without its MCP server.
 - A test suite that **transfers unchanged** to real hardware later (same
   pytest-embedded harness) — this is the key to a smooth Level 1 → 2 move.
 
+## Validated example
+
+→ [examples/1-simulation-hello-world](../examples/1-simulation-hello-world/) —
+the same *hello world* program in C, Rust, TinyGo, Arduino, and MicroPython, run on real
+ESP32-C3 hardware, esp-emu, and Wokwi, with scripts that assert the console
+output. Run it locally, or watch the per-language
+[CI workflows](../examples/1-simulation-hello-world/README.md#ci) validate it
+on every change.
+
 ## Next
 
 → [Level 2: Single-board HIL](2-single-board-hil.md) — add one real devkit and

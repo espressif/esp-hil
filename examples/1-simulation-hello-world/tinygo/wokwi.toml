@@ -1,0 +1,10 @@
+# Wokwi project configuration for the TinyGo hello-world firmware.
+# Paths are relative to this file.
+#
+# TinyGo images have no ESP-IDF app descriptor, so Wokwi's bootloader
+# rejects them ("Factory app partition is not bootable"). The fix is
+# firmwareOffset = "0" in diagram.json, which makes the chip's ROM boot
+# the image directly - exactly how TinyGo images boot on real hardware.
+[wokwi]
+version = 1
+firmware = 'build/hello.bin'

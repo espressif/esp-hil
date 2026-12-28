@@ -7,3 +7,14 @@
 # OS
 .DS_Store
 Thumbs.db
+
+# Build output (ESP-IDF examples) and scenario logs
+build/
+serial.log
+
+# ESP-IDF generated config (sdkconfig.defaults is the source file)
+sdkconfig
+sdkconfig.old
+
+# Rust
+Cargo.lock
