@@ -18,6 +18,12 @@ sdkconfig.old
 
 # Rust
 Cargo.lock
+target/
+*.bin
 
 # TinyGo
 examples/1-simulation-hello-world/tinygo/hello
+
+# MicroPython
+__pycache__/
+
