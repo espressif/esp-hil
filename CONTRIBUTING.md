@@ -58,6 +58,6 @@ login requirement, mention it in your pull request so it can be added to
 
 By contributing, you agree that your submissions will be licensed under the
 same terms as this repository: documentation under [Creative Commons
-Attribution 4.0 International (CC-BY 4.0)](LICENSE), example code under the
-[Apache License, Version 2.0](LICENSES/Apache-2.0.txt) with an SPDX header in
-each source file.
+Attribution 4.0 International (CC-BY 4.0)](LICENSE-CC-BY-4.0), example code
+under the [Apache License, Version 2.0](LICENSE-APACHE) with an SPDX header
+in each source file.

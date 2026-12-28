@@ -69,8 +69,8 @@ workflow.
 
 The documentation is licensed under the [Creative Commons Attribution 4.0
 International](https://creativecommons.org/licenses/by/4.0/) license (CC-BY
-4.0). See [LICENSE](LICENSE) for the full text.
+4.0). See [LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0) for the full text.
 
 The example code is licensed under the Apache License, Version 2.0, the same
-license as ESP-IDF. See [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt)
-for the full text. Each source file carries its SPDX identifier.
+license as ESP-IDF. See [LICENSE-APACHE](LICENSE-APACHE) for the full text.
+Each source file carries its SPDX identifier.

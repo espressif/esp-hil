@@ -29,17 +29,35 @@ jobs:
         run: echo "$HOME/.local/bin" >> $GITHUB_PATH
 
       - name: Run esp-emu scenario
-        run: ./examples/1-simulation-hello-world/c/run-esp-emu.sh
+        run: |
+          # The container image ships ESP-IDF but does not put idf.py on
+          # PATH; source the export script first (IDF_PATH is set in the
+          # image, /opt/esp/idf as fallback).
+          . "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          ./examples/1-simulation-hello-world/c/run-esp-emu.sh
 
   wokwi:
     name: Wokwi scenario
     runs-on: ubuntu-latest
-    container: espressif/idf:release-v6.2
     steps:
       - uses: actions/checkout@v7
 
       - name: Install wokwi-cli
-        run: curl -L https://wokwi.com/ci/install.sh | sh
+        # Direct download from GitHub Releases (the official alternative in
+        # the Wokwi CLI installation docs). The wokwi.com installer script
+        # failed to fetch reliably from CI runners.
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          arch=$(uname -m)
+          case "$arch" in
+            x86_64) arch=x64 ;;
+            aarch64 | arm64) arch=arm64 ;;
+            *) echo "unsupported architecture: $arch" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o "$HOME/.local/bin/wokwi-cli" \
+            "https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-linuxstatic-$arch"
+          chmod +x "$HOME/.local/bin/wokwi-cli"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run Wokwi scenario
         env:

@@ -18,3 +18,6 @@ sdkconfig.old
 
 # Rust
 Cargo.lock
+
+# TinyGo
+examples/1-simulation-hello-world/tinygo/hello
