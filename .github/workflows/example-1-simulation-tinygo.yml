@@ -30,9 +30,9 @@ jobs:
       - name: Install TinyGo
         run: |
           # Pinned to the version this example was validated with.
-          curl -fsSL -o /tmp/tinygo.tar.gz https://github.com/tinygo-org/tinygo/releases/download/v0.41.1/tinygo0.41.1.linux-amd64.tar.gz
-          sudo tar -C /usr/local -xzf /tmp/tinygo.tar.gz
-          echo "/usr/local/tinygo/bin" >> $GITHUB_PATH
+          wget -q https://github.com/tinygo-org/tinygo/releases/download/v0.45.0/tinygo_0.45.0_amd64.deb
+          sudo dpkg -i tinygo_0.45.0_amd64.deb
+          tinygo version
 
       - name: Install esp-emu
         run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh

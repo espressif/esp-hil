@@ -17,8 +17,11 @@ jobs:
 
       - name: Install TinyGo
         run: |
-          curl -fsSL https://tinygo.org/getting-started/install/linux.sh | sh
-          echo "$HOME/.tinygo/bin" >> $GITHUB_PATH
+          # Download and extract TinyGo v0.45.0 for Linux
+          wget -q https://github.com/tinygo-org/tinygo/releases/download/v0.45.0/tinygo_0.45.0_amd64.deb
+          sudo dpkg -i tinygo_0.45.0_amd64.deb
+          # Verify installation
+          tinygo version
 
       - name: Install esp-emu
         run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
