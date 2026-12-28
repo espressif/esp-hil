@@ -1,0 +1,7 @@
+# Wokwi project configuration for the Rust Wi-Fi scan firmware.
+# Paths are relative to this file (the Cargo project root).
+# Wokwi reads the ELF directly; no merged image is needed.
+[wokwi]
+version = 1
+elf = "target/riscv32imc-unknown-none-elf/debug/wifi-scan"
+firmware = "target/riscv32imc-unknown-none-elf/debug/wifi-scan"

@@ -13,6 +13,7 @@ toolchain cannot mask the results of another.
 | Example | Validates | Scenario |
 |---------|-----------|----------|
 | [1-simulation-hello-world](1-simulation-hello-world/) | [Level 1: Simulation-first](../methods/1-simulation-first.md) | hello world in C, Rust, TinyGo, Arduino, and MicroPython on real ESP32-C3 hardware, esp-emu, and Wokwi |
+| [2-single-board-hil](2-single-board-hil/) | [Level 2: Single-board HIL](../methods/2-single-board-hil.md) | Wi-Fi scan in C on a real ESP32-C3 board, esp-emu, and Wokwi — host-driven reset, capture, and assertion |
 
 Example directories are numbered by the method level they validate, so they
 sort in the same order as [methods/](../methods/).

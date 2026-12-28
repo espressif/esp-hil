@@ -84,6 +84,16 @@ or a JTAG probe.
 - Tests written in the **same harness** as Level 1, so they carry over.
 - Confidence that firmware works on actual silicon.
 
+## Validated example
+
+→ [examples/2-single-board-hil](../examples/2-single-board-hil/) — a Wi-Fi
+scan firmware for the ESP32-C3, run on a real ESP32-C3-LCD-Kit board, esp-emu,
+and Wokwi. The host script resets the board over the serial lines, captures
+the console, and asserts the scan output — the radio stimulus differs per
+environment, the assertion pattern does not. See the
+[example README](../examples/2-single-board-hil/README.md) for the run
+instructions.
+
 ## Next
 
 → [Level 3: Quick HIL rig](3-quick-hil-rig.md) — add power control, multiple

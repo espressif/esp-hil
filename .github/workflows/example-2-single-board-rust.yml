@@ -1,0 +1,75 @@
+name: Example 2 — Single-board HIL (Rust / esp-hal)
+
+# Validates examples/2-single-board-hil/rust: the Level 2 single-board HIL
+# method, Rust (esp-hal, no_std) flavor, Wi-Fi scan firmware. Runs when that
+# directory changes, or manually from the Actions tab. Both simulation
+# scenarios run in one job so the firmware is built once (the second build
+# is a no-op). The hardware check needs a connected board, so it runs
+# locally only.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/2-single-board-hil/rust/**'
+  pull_request:
+    paths:
+      - 'examples/2-single-board-hil/rust/**'
+
+jobs:
+  simulation:
+    name: esp-emu + Wokwi scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        # rust-toolchain.toml pins the channel and pulls in the
+        # riscv32imc target and the rust-src component on first cargo run.
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Install espflash
+        run: |
+          curl -fsSL -o espflash.zip https://github.com/esp-rs/espflash/releases/latest/download/espflash-x86_64-unknown-linux-gnu.zip
+          unzip -o espflash.zip espflash
+          sudo mv espflash /usr/local/bin/
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install wokwi-cli
+        # Direct download from GitHub Releases (the official alternative in
+        # the Wokwi CLI installation docs). The wokwi.com installer script
+        # failed to fetch reliably from CI runners.
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          arch=$(uname -m)
+          case "$arch" in
+            x86_64) arch=x64 ;;
+            aarch64 | arm64) arch=arm64 ;;
+            *) echo "unsupported architecture: $arch" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o "$HOME/.local/bin/wokwi-cli" \
+            "https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-linuxstatic-$arch"
+          chmod +x "$HOME/.local/bin/wokwi-cli"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run esp-emu scenario
+        run: ./examples/2-single-board-hil/rust/run-esp-emu.sh
+
+      - name: Run Wokwi scenario
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+        run: |
+          if [ -z "$WOKWI_CLI_TOKEN" ]; then
+            echo "WOKWI_CLI_TOKEN secret is not set — skipping the Wokwi scenario."
+            echo "Set the repository secret to enable this step (token: https://wokwi.com/dashboard/ci)."
+            exit 0
+          fi
+          ./examples/2-single-board-hil/rust/run-wokwi.sh

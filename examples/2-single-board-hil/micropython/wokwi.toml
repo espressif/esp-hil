@@ -1,0 +1,8 @@
+# Wokwi project configuration for the MicroPython Wi-Fi scan firmware.
+# Paths are relative to this file.
+#
+# MicroPython is interpreted: the firmware is the prebuilt image from
+# micropython.org, and the Wi-Fi scan check runs through the REPL.
+[wokwi]
+version = 1
+firmware = 'build/ESP32_GENERIC_C3-20260824-v1.29.0.bin'

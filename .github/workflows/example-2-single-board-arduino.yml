@@ -1,0 +1,65 @@
+name: Example 2 — Single-board HIL (Arduino)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['examples/2-single-board-hil/arduino/**']
+  pull_request:
+    paths: ['examples/2-single-board-hil/arduino/**']
+
+jobs:
+  simulation:
+    name: esp-emu + Wokwi scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Arduino CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          arduino-cli version
+
+      - name: Install ESP32 core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Install espflash
+        run: |
+          curl -fsSL -o espflash.zip https://github.com/esp-rs/espflash/releases/latest/download/espflash-x86_64-unknown-linux-gnu.zip
+          unzip -o espflash.zip espflash
+          sudo mv espflash /usr/local/bin/
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Install wokwi-cli
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          arch=$(uname -m)
+          case "$arch" in
+            x86_64) arch=x64 ;;
+            aarch64 | arm64) arch=arm64 ;;
+            *) echo "unsupported architecture: $arch" >&2; exit 1 ;;
+          esac
+          curl -fsSL -o "$HOME/.local/bin/wokwi-cli" \
+            "https://github.com/wokwi/wokwi-cli/releases/latest/download/wokwi-cli-linuxstatic-$arch"
+          chmod +x "$HOME/.local/bin/wokwi-cli"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run esp-emu scenario
+        run: ./examples/2-single-board-hil/arduino/run-esp-emu.sh
+
+      - name: Run Wokwi scenario
+        env:
+          WOKWI_CLI_TOKEN: "${{ secrets.WOKWI_CLI_TOKEN }}"
+        run: |
+          if [ -z "$WOKWI_CLI_TOKEN" ]; then
+            echo "WOKWI_CLI_TOKEN not set, skipping Wokwi scenario"
+            exit 0
+          fi
+          ./examples/2-single-board-hil/arduino/run-wokwi.sh

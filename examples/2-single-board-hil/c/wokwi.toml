@@ -1,0 +1,7 @@
+# Wokwi project configuration for the Wi-Fi scan firmware.
+# Paths are relative to this file (the ESP-IDF project root).
+# See https://docs.wokwi.com/vscode/project-config
+[wokwi]
+version = 1
+firmware = 'build/flasher_args.json'
+elf = 'build/wifi_scan.elf'

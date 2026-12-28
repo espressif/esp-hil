@@ -1,0 +1,8 @@
+# Wokwi project configuration for the TinyGo Wi-Fi scan firmware.
+# Paths are relative to this file.
+#
+# TinyGo produces a single binary image; Wokwi needs firmwareOffset: "0"
+# because TinyGo images have no ESP-IDF app descriptor.
+[wokwi]
+version = 1
+firmware = 'build/wifi-scan.bin'

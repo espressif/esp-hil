@@ -1,0 +1,19 @@
+# Wokwi automation scenario: drive the MicroPython REPL for Wi-Fi scan.
+#
+# MicroPython boots to a REPL prompt; there is no compiled script to run.
+# The scenario waits for the prompt, sends the scan commands, and asserts
+# that the scan completes.
+name: 'wifi-scan'
+version: 1
+steps:
+  - wait-serial: '>>>'
+  - write-serial: |
+      import network
+      wlan = network.WLAN(network.STA_IF)
+      wlan.active(True)
+      networks = wlan.scan()
+      for net in networks:
+          ssid, authmode, channel, rssi, bssid = net
+          print('AP: ' + ssid.decode() + ' rssi=' + str(rssi) + ' ch=' + str(channel))
+      print('SCAN_DONE: ' + str(len(networks)))
+  - wait-serial: 'SCAN_DONE:'

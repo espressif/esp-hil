@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+edition      = "2024"
+name         = "wifi-scan"
+rust-version = "1.100"
+version      = "0.1.0"
+
+[[bin]]
+name  = "wifi-scan"
+path  = "./src/bin/main.rs"
+test  = false
+bench = false
+
+[dependencies]
+# Wi-Fi needs a preemptive scheduler, so the example runs on esp-rtos with
+# the embassy executor. esp-radio provides the Wi-Fi driver and the scan API.
+# The "unstable" feature is required by the Wi-Fi driver.
+esp-hal = { version = "~1.3.0", features = ["esp32c3", "unstable"] }
+esp-radio = { version = "1.0.0-rc.0", features = [
+  "esp32c3",
+  "wifi",
+  "esp-alloc",
+  "unstable",
+] }
+esp-rtos = { version = "0.5.0", features = [
+  "esp32c3",
+  "esp-radio",
+  "embassy",
+  "esp-alloc",
+] }
+embassy-executor = "0.10.0"
+embassy-time     = "0.5.0"
+
+esp-bootloader-esp-idf = { version = "0.7.0", features = ["esp32c3"] }
+esp-alloc             = { version = "0.12.0", features = ["esp32c3"] }
+esp-backtrace = { version = "0.21.0", features = [
+  "esp32c3",
+  "panic-handler",
+  "println",
+] }
+# println! writes straight to the console, so the scan lines stay clean
+# for the check script's line-anchored regexes (no log-level prefix).
+# "jtag-serial" pins the console to USB-Serial-JTAG - the same console the
+# LCD-Kit's USB connector, esp-emu (--console usb-jtag) and Wokwi
+# (serialInterface) all use - instead of esp-println's SOF-based auto pick.
+esp-println = { version = "0.19.0", default-features = false, features = [
+  "esp32c3",
+  "jtag-serial",
+  "critical-section",
+] }
+
+critical-section = "1.2.0"
+static_cell      = "2.1.1"
+
+# For fine tuning these settings, please refer to https://doc.rust-lang.org/cargo/reference/profiles.html
+[profile.dev]
+# The default debug profile is too slow and too big for resource-constrained devices.
+# Always build with some optimizations enabled.
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1     # LLVM can perform better optimizations using a single thread
+debug         = 2     # prefer slower builds but better debugging experience
+lto           = 'fat'
+opt-level     = 's'
