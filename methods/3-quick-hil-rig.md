@@ -55,8 +55,8 @@ project, and its target is pinned in that project's `sdkconfig.defaults`, so
 you flash each project to the port its board lives on:
 
 ```bash
-idf.py -C boards/esp32-c3-lcdkit -p /dev/cu.usbmodem1101 flash
-idf.py -C boards/esp32-s3-vocat  -p /dev/cu.usbmodem2101 flash
+idf.py -C c/esp32-c3-lcdkit -p /dev/cu.usbmodem1101 flash
+idf.py -C c/esp32-s3-vocat  -p /dev/cu.usbmodem2101 flash
 ```
 
 USB renumbers ports on a replug, so a port name on its own is not a stable
@@ -159,15 +159,19 @@ agent never chases a phantom failure on a board that was never fit to test.
 
 ## Validated example
 
-→ [examples/3-quick-hil-rig](../examples/3-quick-hil-rig/) — a raylib display
-demo for an ESP32-C3-LCDkit and an ESP-VoCat, held in one directory as a board
-bank. Each board is a complete, self-contained ESP-IDF project that drives its
-own panel; the same color-bar-and-ball demo runs on both, with the framebuffer
-format as the per-board decision. Flashing is shown both ways, with `idf.py
-flash` and with espbrew, including the safe multi-board workflow, and a single
-host script resets every connected board and asserts the same markers. See the
-[example README](../examples/3-quick-hil-rig/README.md) for the run
-instructions and the limitations it hits.
+→ [examples/3-quick-hil-rig](../examples/3-quick-hil-rig/) — a color-bar-and-
+ball display demo for an ESP32-C3-LCDkit and an ESP-VoCat, held in one
+directory as a board bank. Each board is a complete, self-contained project
+that drives its own panel; the framebuffer format is the per-board decision.
+The demo exists in five technology tracks: ESP-IDF with the raylib component
+(`c/`), Rust no_std on esp-hal (`rust/`), Arduino (`arduino/`),
+MicroPython (`micropython/`), and TinyGo (`tinygo/`). The ESP-IDF, Rust,
+Arduino, and TinyGo tracks cover both boards; the MicroPython track covers the
+C3 only for now. Flashing
+is shown with `idf.py flash` and with espbrew, including the safe multi-board
+workflow, and a single host script resets every connected board and asserts
+the same markers. See the [example README](../examples/3-quick-hil-rig/README.md)
+for the run instructions and the limitations it hits.
 
 ## Next
 

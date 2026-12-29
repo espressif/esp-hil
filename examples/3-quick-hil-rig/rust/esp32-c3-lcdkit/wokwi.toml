@@ -1,0 +1,6 @@
+# Wokwi project configuration for the Rust no_std ESP32-C3-LCDkit firmware.
+# Paths are relative to this file (the Cargo project root).
+# See https://docs.wokwi.com/vscode/project-config
+[wokwi]
+version = 1
+firmware = 'target/riscv32imc-unknown-none-elf/release/hil-rig-c3-lcdkit'

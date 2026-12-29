@@ -1,0 +1,49 @@
+name: Example 3 — Quick HIL rig (TinyGo)
+
+# Validates examples/3-quick-hil-rig/tinygo: the Level 3 quick HIL rig method,
+# TinyGo flavor. Runs when that directory changes, or manually from the Actions
+# tab. Both board scenarios run in one job. Each board directory is a
+# standalone Go module; the go.mod files require Go 1.26, which setup-go
+# provides (TinyGo 0.45.0 uses the installed Go for package loading). This
+# track has no Wokwi scenario.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/3-quick-hil-rig/tinygo/**'
+  pull_request:
+    paths:
+      - 'examples/3-quick-hil-rig/tinygo/**'
+
+jobs:
+  simulation:
+    name: esp-emu scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: Install TinyGo
+        run: |
+          # Pinned to the version this example was validated with.
+          wget -q https://github.com/tinygo-org/tinygo/releases/download/v0.45.0/tinygo_0.45.0_amd64.deb
+          sudo dpkg -i tinygo_0.45.0_amd64.deb
+          tinygo version
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Run ESP32-C3-LCDkit esp-emu scenario
+        run: ./examples/3-quick-hil-rig/tinygo/run-esp-emu.sh c3
+
+      - name: Run ESP-VoCat esp-emu scenario
+        run: ./examples/3-quick-hil-rig/tinygo/run-esp-emu.sh vocat

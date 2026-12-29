@@ -1,8 +1,18 @@
-# Example 3 — Quick HIL rig: raylib display demo
+# Example 3 — Quick HIL rig: display demo (ESP-IDF, Rust no_std, Arduino, MicroPython, and TinyGo)
 
 This example validates the [Level 3: Quick HIL rig](../../methods/3-quick-hil-rig.md)
 method. A small bank of boards stays plugged into one host, and every board is
 flashed and checked through the same host-side tooling.
+
+The demo exists in five technology tracks: the ESP-IDF track (raylib, in
+[`c/`](c/)) below, a Rust no_std track on
+[esp-hal](rust/README.md) in [`rust/`](rust/README.md), an Arduino track in
+[`arduino/`](arduino/README.md), a MicroPython track in
+[`micropython/`](micropython/README.md), and a TinyGo track in
+[`tinygo/`](tinygo/README.md). All five render the same scene and print the
+same markers, so the host-side check works for any track. Each track draws
+its ball in a different color (white, yellow, cyan, gopher blue) so the running
+firmware is identifiable at a glance.
 
 The firmware renders with the [raylib](https://espressif.github.io/idf-extra-components/latest/raylib/index.html)
 software renderer: a color bar with a bouncing ball, so the screen is visibly
@@ -24,8 +34,8 @@ checks anchor to.
 
 | Board | Directory | Display | Chip | Framebuffer |
 |-------|-----------|---------|------|-------------|
-| ESP32-C3-LCDkit | [`boards/esp32-c3-lcdkit/`](boards/esp32-c3-lcdkit/) | 1.28" round, 240x240, GC9A01 | ESP32-C3 (RISC-V, no PSRAM) | RGB332, internal RAM |
-| ESP-VoCat | [`boards/esp32-s3-vocat/`](boards/esp32-s3-vocat/) | 1.85" round, 360x360, ST77916 QSPI | ESP32-S3 (Xtensa, 16MB PSRAM) | RGB565, PSRAM |
+| ESP32-C3-LCDkit | [`c/esp32-c3-lcdkit/`](c/esp32-c3-lcdkit/) | 1.28" round, 240x240, GC9A01 | ESP32-C3 (RISC-V, no PSRAM) | RGB332, internal RAM |
+| ESP-VoCat | [`c/esp32-s3-vocat/`](c/esp32-s3-vocat/) | 1.85" round, 360x360, ST77916 QSPI | ESP32-S3 (Xtensa, 16MB PSRAM) | RGB565, PSRAM |
 
 The framebuffer format is a per-board decision, and the two boards show why.
 The C3 has no PSRAM, so it renders in RGB332 (172.8 KB fits in internal RAM)
@@ -42,7 +52,7 @@ shared sdkconfig to switch when you move between boards.
 ```
 3-quick-hil-rig/
 ├── check-hardware.py        # host-side check: reset every board, assert markers
-├── boards/
+├── c/
 │   ├── esp32-c3-lcdkit/     # complete ESP-IDF project, target pinned here
 │   │   ├── main/            # raylib demo + GC9A01 panel driver
 │   │   ├── run-esp-emu.sh
@@ -51,6 +61,23 @@ shared sdkconfig to switch when you move between boards.
 │   └── esp32-s3-vocat/
 │       ├── main/            # raylib demo + ST77916 QSPI panel driver
 │       └── run-esp-emu.sh
+├── rust/
+│   ├── esp32-c3-lcdkit/     # standalone Cargo project, Rust no_std (esp-hal)
+│   └── esp32-s3-vocat/      # standalone Cargo project, Rust no_std (esp-hal)
+├── arduino/
+│   ├── esp32-c3-lcdkit/     # Arduino sketch, ESP32-C3-LCDkit (Arduino_GFX)
+│   ├── esp32-s3-vocat/      # Arduino sketch, ESP-VoCat (raw esp_lcd QSPI)
+│   └── run-esp-emu.sh       # esp-emu validation for either board (c3|vocat)
+├── micropython/
+│   ├── esp32-c3-lcdkit/
+│   │   ├── main.py          # display script (GC9A01 SPI)
+│   │   └── repl_check.py    # paste-mode REPL driver for the esp-emu check
+│   └── run-esp-emu.sh       # esp-emu validation
+├── tinygo/
+│   ├── esp32-c3-lcdkit/     # standalone Go module, display program (GC9A01 SPI)
+│   ├── esp32-s3-vocat/      # standalone Go module, display program (ST77916
+│   │                        #   over single-line SPI - see the track README)
+│   └── run-esp-emu.sh       # esp-emu validation for either board (c3|vocat)
 └── tools/
     ├── build.sh             # build one board
     └── flash-all.sh         # build and flash every board through espbrew
@@ -85,7 +112,7 @@ The straightforward path. Build inside the board directory and flash it with
 `idf.py`:
 
 ```bash
-cd boards/esp32-c3-lcdkit
+cd c/esp32-c3-lcdkit
 idf.py build
 idf.py -p /dev/cu.usbmodem1101 flash
 ```
@@ -106,8 +133,8 @@ Match the chip to the project target, then flash each project to the port its
 board lives on:
 
 ```bash
-idf.py -C boards/esp32-c3-lcdkit -p /dev/cu.usbmodem1101 flash
-idf.py -C boards/esp32-s3-vocat  -p /dev/cu.usbmodem2101 flash
+idf.py -C c/esp32-c3-lcdkit -p /dev/cu.usbmodem1101 flash
+idf.py -C c/esp32-s3-vocat  -p /dev/cu.usbmodem2101 flash
 ```
 
 USB renumbers ports on a replug, so a port name on its own is not a stable
@@ -123,7 +150,7 @@ the bootloader, partition table, and app with their offsets. It detects the
 chip too. You never name an image path.
 
 ```bash
-cd boards/esp32-c3-lcdkit
+cd c/esp32-c3-lcdkit
 idf.py build
 espbrew flash
 ```
@@ -132,6 +159,13 @@ At this level the two are nearly equal: both flash a board attached to this
 machine. espbrew earns its place at higher levels, where boards sit on the
 network and `idf.py flash` no longer reaches them. See
 [Level 4: Network bench](../../methods/4-network-bench.md).
+
+This covers the ESP-IDF track. espbrew is **not** a valid path for the TinyGo
+track: it has no TinyGo flash path (its conversion assumes the ESP-IDF split
+layout, not a TinyGo single-image app), so TinyGo is always flashed with
+`tinygo flash`. The
+[flashing-toolchains howto](../../howtos/flashing-toolchains.md) maps every
+language to its tool and lists where espbrew does and does not apply.
 
 ### Flash the whole rig
 
@@ -176,9 +210,13 @@ real boards.
 
 | Check | Command | Covers |
 |-------|---------|--------|
-| esp-emu | `boards/<board>/run-esp-emu.sh` | both boards |
-| Wokwi | `boards/esp32-c3-lcdkit/run-wokwi.sh` | ESP32-C3-LCDkit only |
+| esp-emu | `c/<board>/run-esp-emu.sh` | both boards |
+| Wokwi | `c/esp32-c3-lcdkit/run-wokwi.sh` | ESP32-C3-LCDkit only |
 | Real hardware | `./check-hardware.py` | every connected board |
+
+The ESP-IDF track ships one `run-esp-emu.sh` per board directory. The Rust,
+Arduino, MicroPython, and TinyGo tracks each ship one board-parameterized
+`run-esp-emu.sh` at the track root, e.g. `tinygo/run-esp-emu.sh vocat`.
 
 The real-hardware check resets each board over the USB-Serial-JTAG lines,
 captures the console, and asserts the markers:
@@ -221,6 +259,49 @@ captures the console, and asserts the markers:
 - With more than one board attached, naming the port and confirming the chip
   behind it keeps flashing aimed at the right board.
 - The same assertion pattern works per board and across the whole rig.
+
+## Rust no_std variant
+
+The same rig and demo in Rust no_std on esp-hal lives in
+[`rust/`](rust/README.md): one standalone Cargo project per board, the same
+`BACKLIGHT_ON` / `MOTION_DRAWN` markers, and the same multi-board flashing
+discipline. It is build-validated with `cargo build --release` on both
+targets; see its README for toolchains, flashing, and the one hardware detail
+to confirm on first flash (VoCat panel orientation).
+
+## Arduino variant
+
+The same rig and demo as Arduino sketches lives in
+[`arduino/`](arduino/README.md): one sketch per board, the same
+`BACKLIGHT_ON` / `MOTION_DRAWN` markers, and the same emulator validation
+flow. The C3 sketch uses the Arduino_GFX library; the VoCat sketch drives the
+ST77916 QSPI panel directly via `esp_lcd_panel_io_spi` (the Arduino core ships
+the esp_lcd infrastructure but not the ST77916 panel component). Both are
+esp-emu validated, and both were flashed to real hardware through espbrew and
+passed `check-hardware.py` (2026-12-29). See its README for toolchain, build
+and flash commands, and the VoCat display-rendering caveat.
+
+## MicroPython and TinyGo variants
+
+The same rig and demo as an interpreted script and a compiled program live in
+[`micropython/`](micropython/README.md) and [`tinygo/`](tinygo/README.md).
+Both follow the same `<language>/<board-name>/` layout as the other tracks.
+MicroPython covers the ESP32-C3-LCDkit only, in
+[`micropython/esp32-c3-lcdkit/`](micropython/esp32-c3-lcdkit/). TinyGo covers
+both boards, in [`tinygo/esp32-c3-lcdkit/`](tinygo/esp32-c3-lcdkit/) and
+[`tinygo/esp32-s3-vocat/`](tinygo/esp32-s3-vocat/). The ball is cyan on
+MicroPython and TinyGo-gopher blue on TinyGo. Both are esp-emu validated. See
+their READMEs for the heap/band-rendering notes (MicroPython) and the manual
+CS/DC notes (TinyGo).
+
+An earlier revision of this README said a VoCat variant could not work for
+TinyGo, because the ST77916 is wired for QSPI and no language SPI abstraction
+exposes quad mode. That is no longer true. The TinyGo README documents how the
+panel's QSPI instruction byte `0x02` selects a single-lane data phase, so
+TinyGo's single-line SPI drives the VoCat panel end to end — verified on the
+ESP32-S3-VoCat (2026-12-29), and shipped as
+[`tinygo/esp32-s3-vocat/`](tinygo/esp32-s3-vocat/). The MicroPython track stays
+C3-only for now.
 
 ## Next steps
 

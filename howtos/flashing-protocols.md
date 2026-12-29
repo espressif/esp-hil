@@ -139,5 +139,7 @@ Whatever protocol you pick, a network bench should preserve:
 ## See also
 
 - [Level 4: Network bench](../methods/4-network-bench.md) — the node pattern.
+- [flashing-toolchains.md](flashing-toolchains.md) — which tool flashes which
+  language, and where espbrew fits (and where it does not).
 - [uart-handling-traps.md](uart-handling-traps.md) — console/baud/reset traps
   that apply to every flashing path.

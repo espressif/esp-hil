@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name         = "hil-rig-c3-lcdkit"
+version      = "0.1.0"
+edition      = "2024"
+license      = "Apache-2.0"
+description  = "Level 3 HIL rig example: color bars + bouncing ball on the ESP32-C3-LCDkit round LCD, Rust no_std"
+
+# Empty workspace so this project stands alone.
+[workspace]
+
+[dependencies]
+# Display stack: mipidsi drives the GC9A01 over SPI, embedded-graphics
+# draws into an offscreen framebuffer, which is flushed in one go.
+esp-hal            = { version = "=1.1.2", features = ["esp32c3", "unstable"] }
+esp-backtrace      = { version = "0.19.0", features = ["panic-handler", "println"] }
+# "jtag-serial" pins the console to USB-Serial-JTAG - the console the
+# LCDkit's USB connector, check-hardware.py, esp-emu (--console usb-jtag)
+# and Wokwi all use - instead of esp-println's auto pick.
+esp-println        = { version = "0.17.0", default-features = false, features = [
+    "critical-section",
+    "jtag-serial",
+    "log-04",
+] }
+log                = "0.4"
+esp-alloc          = "0.10.0"
+embedded-graphics  = "0.8.2"
+embedded-hal       = "1.0.0"
+embedded-hal-bus   = "0.3.0"
+embedded-graphics-framebuf = "0.5.0"
+mipidsi            = "0.10.0"
+esp-bootloader-esp-idf = { version = "0.5.0", features = ["esp32c3"] }
+
+[features]
+default = ["esp-hal/esp32c3", "esp-backtrace/esp32c3", "esp-println/esp32c3"]
+
+[profile.dev]
+# Debug builds are too slow for a render loop; keep some optimization.
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug         = 2
+lto           = "fat"
+opt-level     = "s"

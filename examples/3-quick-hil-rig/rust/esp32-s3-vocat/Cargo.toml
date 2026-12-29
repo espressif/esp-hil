@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name         = "hil-rig-s3-vocat"
+version      = "0.1.0"
+edition      = "2024"
+license      = "Apache-2.0"
+description  = "Level 3 HIL rig example: color bars + bouncing ball on the ESP-VoCat round QSPI LCD, Rust no_std"
+
+# Empty workspace so this project stands alone.
+[workspace]
+
+[dependencies]
+esp-hal = { version = "~1.2.2", features = ["esp32s3", "log-04", "unstable"] }
+esp-rtos = { version = "0.4.0", features = ["embassy", "esp-alloc", "esp32s3", "log-04"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "log-04"] }
+esp-alloc = { version = "0.11.0", features = ["esp32s3"] }
+esp-backtrace = { version = "0.20.0", features = ["esp32s3", "panic-handler", "println"] }
+# The console is the USB-Serial-JTAG on the USB-C port: UART0 TX (GPIO43)
+# drives the green LED on the ESP-VoCat, so never print to UART.
+esp-println = { version = "0.18.0", default-features = false, features = [
+    "colors",
+    "critical-section",
+    "esp32s3",
+    "jtag-serial",
+    "log-04",
+] }
+log = "0.4"
+
+embassy-executor = { version = "0.10.0", features = ["log"] }
+embassy-time = { version = "0.5.1", features = ["log"] }
+
+embedded-graphics = "0.8"
+
+# Board support: the round 360x360 ST77916 LCD on the ESP-VoCat v1.2.
+esp-vocat = { git = "https://github.com/Hahihula/esp-vocat-rust-examples", tag = "v0.1.0" }
+
+[features]
+default = ["esp-hal/esp32s3", "esp-backtrace/esp32s3", "esp-println/esp32s3"]
+
+[profile.dev]
+# Debug builds are too slow for a render loop; keep some optimization.
+opt-level = "s"
+
+[profile.release]
+codegen-units = 1
+debug         = 2
+lto           = "fat"
+opt-level     = "s"

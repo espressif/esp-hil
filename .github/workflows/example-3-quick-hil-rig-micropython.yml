@@ -1,0 +1,33 @@
+name: Example 3 — Quick HIL rig (MicroPython)
+
+# Validates examples/3-quick-hil-rig/micropython: the Level 3 quick HIL rig
+# method, MicroPython flavor. The display script runs through the REPL (no
+# compiled firmware), so the scenario only needs esp-emu and Python. Runs when
+# that directory changes, or manually from the Actions tab. This track covers
+# the ESP32-C3-LCDkit only and has no Wokwi scenario.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/3-quick-hil-rig/micropython/**'
+  pull_request:
+    paths:
+      - 'examples/3-quick-hil-rig/micropython/**'
+
+jobs:
+  simulation:
+    name: esp-emu scenario
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Run esp-emu scenario
+        run: ./examples/3-quick-hil-rig/micropython/run-esp-emu.sh

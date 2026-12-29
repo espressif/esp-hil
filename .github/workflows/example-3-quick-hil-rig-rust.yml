@@ -1,0 +1,57 @@
+name: Example 3 — Quick HIL rig (Rust / esp-hal)
+
+# Validates examples/3-quick-hil-rig/rust: the Level 3 quick HIL rig method,
+# Rust no_std (esp-hal) flavor. Runs when that directory changes, or manually
+# from the Actions tab. Both board scenarios run in one job. The ESP32-S3-VoCat
+# project pins the `esp` toolchain channel (xtensa target), which espup
+# provides. Wokwi validation is pending for this track, so there is no Wokwi
+# scenario here.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/3-quick-hil-rig/rust/**'
+  pull_request:
+    paths:
+      - 'examples/3-quick-hil-rig/rust/**'
+
+jobs:
+  simulation:
+    name: esp-emu scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        # The C3 project's rust-toolchain.toml pins stable + the riscv target;
+        # rustup pulls them in on first cargo run.
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Install esp toolchains
+        # The VoCat project pins the `esp` channel (xtensa-esp32s3-none-elf),
+        # which plain rustup does not know. espup registers and installs it.
+        run: |
+          cargo install espup
+          espup install
+
+      - name: Install espflash
+        run: |
+          curl -fsSL -o espflash.zip https://github.com/esp-rs/espflash/releases/latest/download/espflash-x86_64-unknown-linux-gnu.zip
+          unzip -o espflash.zip espflash
+          sudo mv espflash /usr/local/bin/
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Run ESP32-C3-LCDkit esp-emu scenario
+        run: ./examples/3-quick-hil-rig/rust/run-esp-emu.sh c3
+
+      - name: Run ESP-VoCat esp-emu scenario
+        run: ./examples/3-quick-hil-rig/rust/run-esp-emu.sh vocat

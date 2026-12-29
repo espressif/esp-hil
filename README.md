@@ -41,6 +41,8 @@ and tells you *when* to move up.
 - **Hitting serial/UART problems?** → [howtos/uart-handling-traps.md](howtos/uart-handling-traps.md)
   (the most common source of "my HIL test is flaky").
 - **Flashing over the network?** → [howtos/flashing-protocols.md](howtos/flashing-protocols.md).
+- **Flashing across languages, or where espbrew fits (and where it does not)?** →
+  [howtos/flashing-toolchains.md](howtos/flashing-toolchains.md).
 - **Want boards to prove themselves before tests?** →
   [howtos/health-check-firmware.md](howtos/health-check-firmware.md).
 

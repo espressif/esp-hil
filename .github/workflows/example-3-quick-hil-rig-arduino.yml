@@ -1,0 +1,48 @@
+name: Example 3 — Quick HIL rig (Arduino)
+
+# Validates examples/3-quick-hil-rig/arduino: the Level 3 quick HIL rig
+# method, Arduino flavor. Runs when that directory changes, or manually from
+# the Actions tab. Both board scenarios run in one job. The C3 sketch uses the
+# Arduino_GFX library; the VoCat sketch drives the ST77916 QSPI panel through
+# the Arduino core's esp_lcd infrastructure, so no extra library is needed for
+# it. This track has no Wokwi scenario.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'examples/3-quick-hil-rig/arduino/**'
+  pull_request:
+    paths:
+      - 'examples/3-quick-hil-rig/arduino/**'
+
+jobs:
+  simulation:
+    name: esp-emu scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+
+      - name: Install esp32 core
+        run: arduino-cli core install esp32:esp32
+
+      - name: Install Arduino_GFX library
+        # Required by the C3 sketch (GC9A01). The VoCat sketch does not use it.
+        run: arduino-cli lib install "GFX Library for Arduino"
+
+      - name: Install esp-emu
+        run: curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh | sh
+
+      - name: Ensure esp-emu is on PATH
+        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Run ESP32-C3-LCDkit esp-emu scenario
+        run: ./examples/3-quick-hil-rig/arduino/run-esp-emu.sh c3
+
+      - name: Run ESP-VoCat esp-emu scenario
+        run: ./examples/3-quick-hil-rig/arduino/run-esp-emu.sh vocat
