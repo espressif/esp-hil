@@ -1,0 +1,16 @@
+# ESP32-C3-LCDkit board configuration.
+#
+# Self-contained defaults for this board: the target is pinned here, so there
+# is no shared sdkconfig to forget to switch when you move between boards.
+CONFIG_IDF_TARGET="esp32c3"
+
+# The raylib component allocates color + back-color + depth buffers at
+# InitWindow(). On this chip (no PSRAM) RGB565 needs 288 KB and does not fit;
+# RGB332 needs 172.8 KB and does. If InitWindow() fails silently, this is why.
+CONFIG_RAYLIB_FRAMEBUFFER_FORMAT_RGB332=y
+
+CONFIG_FREERTOS_HZ=1000
+
+# Logging
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y

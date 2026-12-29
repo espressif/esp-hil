@@ -55,6 +55,25 @@ It exposes:
 This is a complete **flash-test-assert** primitive: flash → scripted serial
 stimulus → bounded assertion → verdict → log. An agent can loop on it.
 
+### Driving a board bank
+
+A rig holds several boards, so name the port every time. Pass `port`
+explicitly to `flash_project` and `monitor_device`. Leave it off and the server
+picks a port for you, which on a multi-board bench can mean the wrong board.
+Confirm which chip sits behind each port first. [Level 3](3-quick-hil-rig.md)
+covers the safety net: `esptool chip-id` per port and stable device naming.
+
+`monitor_device` resets the chip when it opens the port, so a leading `reset`
+in the script is redundant. Give every `expect` a timeout, so a silent board
+fails the run instead of hanging it.
+
+The [Level 3 example](../examples/3-quick-hil-rig/) is a concrete bench to
+point an agent at. Each board prints a marker (`BACKLIGHT_ON`, then
+`MOTION_DRAWN`) once it is up and rendering, which is exactly the assertion an
+agent's flash-monitor-assert loop waits on. The health gate from Level 3 pairs
+with it: an agent can flash the health-check firmware, assert its markers, and
+quarantine a board that never comes up.
+
 ## Setup
 
 ### 1. Give the agent a typed interface

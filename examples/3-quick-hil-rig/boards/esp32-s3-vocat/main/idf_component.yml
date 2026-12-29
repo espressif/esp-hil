@@ -1,0 +1,3 @@
+dependencies:
+  espressif/raylib: "*"
+  espressif/esp_lcd_st77916: "*"

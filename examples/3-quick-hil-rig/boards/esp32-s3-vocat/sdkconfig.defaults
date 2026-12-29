@@ -1,0 +1,22 @@
+# ESP-VoCat board configuration.
+#
+# Self-contained defaults for this board: the target is pinned here, so there
+# is no shared sdkconfig to forget to switch when you move between boards.
+CONFIG_IDF_TARGET="esp32s3"
+
+# The VoCat module (ESP32-S3-WROOM-1-N16R16VA) has 16 MB of octal PSRAM.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# The raylib component allocates color + back-color + depth buffers at
+# InitWindow(). At 360x360 RGB565 that is about 633 KB, so the buffers go to
+# PSRAM. (The C3, without PSRAM, uses RGB332 in internal RAM instead.)
+CONFIG_RAYLIB_USE_PSRAM=y
+CONFIG_RAYLIB_FRAMEBUFFER_FORMAT_RGB565=y
+
+CONFIG_FREERTOS_HZ=1000
+
+# Logging
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y

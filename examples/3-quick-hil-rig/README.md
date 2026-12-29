@@ -1,0 +1,229 @@
+# Example 3 — Quick HIL rig: raylib display demo
+
+This example validates the [Level 3: Quick HIL rig](../../methods/3-quick-hil-rig.md)
+method. A small bank of boards stays plugged into one host, and every board is
+flashed and checked through the same host-side tooling.
+
+The firmware renders with the [raylib](https://espressif.github.io/idf-extra-components/latest/raylib/index.html)
+software renderer: a color bar with a bouncing ball, so the screen is visibly
+alive and a stalled render loop is obvious. Each board drives its own panel
+directly — there is no BSP and no shared component. The same demo runs on two
+different chips and two different panels.
+
+```
+BACKLIGHT_ON
+I (417) hello_raylib: window ready 240x240
+I (606) hello_raylib: first frame drawn: color bar + bouncing ball
+MOTION_DRAWN
+```
+
+`BACKLIGHT_ON` and `MOTION_DRAWN` are the machine-readable markers the host
+checks anchor to.
+
+## Boards
+
+| Board | Directory | Display | Chip | Framebuffer |
+|-------|-----------|---------|------|-------------|
+| ESP32-C3-LCDkit | [`boards/esp32-c3-lcdkit/`](boards/esp32-c3-lcdkit/) | 1.28" round, 240x240, GC9A01 | ESP32-C3 (RISC-V, no PSRAM) | RGB332, internal RAM |
+| ESP-VoCat | [`boards/esp32-s3-vocat/`](boards/esp32-s3-vocat/) | 1.85" round, 360x360, ST77916 QSPI | ESP32-S3 (Xtensa, 16MB PSRAM) | RGB565, PSRAM |
+
+The framebuffer format is a per-board decision, and the two boards show why.
+The C3 has no PSRAM, so it renders in RGB332 (172.8 KB fits in internal RAM)
+and expands each band to RGB565 in the flush callback. The VoCat has 16 MB of
+PSRAM, so it renders in RGB565 directly (about 633 KB with the component's
+double buffering and depth buffer) and sends bands straight to the panel.
+
+## Layout
+
+Each board directory is a complete, self-contained ESP-IDF project. The board
+target is pinned in that project's own `sdkconfig.defaults`, so there is no
+shared sdkconfig to switch when you move between boards.
+
+```
+3-quick-hil-rig/
+├── check-hardware.py        # host-side check: reset every board, assert markers
+├── boards/
+│   ├── esp32-c3-lcdkit/     # complete ESP-IDF project, target pinned here
+│   │   ├── main/            # raylib demo + GC9A01 panel driver
+│   │   ├── run-esp-emu.sh
+│   │   ├── run-wokwi.sh
+│   │   └── diagram.json     # Wokwi diagram (C3 only, see limitations)
+│   └── esp32-s3-vocat/
+│       ├── main/            # raylib demo + ST77916 QSPI panel driver
+│       └── run-esp-emu.sh
+└── tools/
+    ├── build.sh             # build one board
+    └── flash-all.sh         # build and flash every board through espbrew
+```
+
+Each board's `main` pulls the raylib component and its panel driver from the
+ESP Component Registry (see each board's `main/idf_component.yml`). There is no
+shared code between the boards. The demo logic is duplicated on purpose, so
+each board directory stays independently readable.
+
+## Prerequisites
+
+- ESP-IDF v5.5 or later, with the export script sourced.
+- `esptool`, which ships with ESP-IDF. It is used for the per-port chip check
+  below.
+- pyserial, for the real-hardware check: `pip install pyserial`.
+- espbrew, optional. You only need it for `tools/flash-all.sh` and for routing
+  flashing through a node. `idf.py flash` works without it.
+
+## Build
+
+```bash
+./tools/build.sh esp32-c3-lcdkit
+./tools/build.sh esp32-s3-vocat
+```
+
+## Flash
+
+### With the technology tool
+
+The straightforward path. Build inside the board directory and flash it with
+`idf.py`:
+
+```bash
+cd boards/esp32-c3-lcdkit
+idf.py build
+idf.py -p /dev/cu.usbmodem1101 flash
+```
+
+### Flashing more than one board safely
+
+A rig holds several boards, so `idf.py flash` with no `-p` has no way to know
+which board you mean. Be explicit about the port, and confirm which chip really
+sits on each port before you flash. `esptool chip-id` connects to a port and
+reports the chip without writing to flash:
+
+```bash
+esptool --port /dev/cu.usbmodem1101 chip-id   # → ESP32-C3
+esptool --port /dev/cu.usbmodem2101 chip-id   # → ESP32-S3
+```
+
+Match the chip to the project target, then flash each project to the port its
+board lives on:
+
+```bash
+idf.py -C boards/esp32-c3-lcdkit -p /dev/cu.usbmodem1101 flash
+idf.py -C boards/esp32-s3-vocat  -p /dev/cu.usbmodem2101 flash
+```
+
+USB renumbers ports on a replug, so a port name on its own is not a stable
+board identity. The MAC address esptool prints is a stable per-board identity,
+and on Linux `by-id` symlinks give the same stability at the device-name level.
+The [Level 3 method](../../methods/3-quick-hil-rig.md) covers the full picture.
+
+### With espbrew
+
+espbrew recognises the project from the directory you run it in, so flashing
+needs no flags. It finds the build directory, reads `flash_args`, and fills in
+the bootloader, partition table, and app with their offsets. It detects the
+chip too. You never name an image path.
+
+```bash
+cd boards/esp32-c3-lcdkit
+idf.py build
+espbrew flash
+```
+
+At this level the two are nearly equal: both flash a board attached to this
+machine. espbrew earns its place at higher levels, where boards sit on the
+network and `idf.py flash` no longer reaches them. See
+[Level 4: Network bench](../../methods/4-network-bench.md).
+
+### Flash the whole rig
+
+`tools/flash-all.sh` builds every board and flashes each one through espbrew,
+which is the shortest way to refresh a whole rig:
+
+```bash
+./tools/flash-all.sh
+```
+
+That flashes boards attached to this machine. To route flashing through an
+espbrew node instead, start a standalone node and point the script at it. This
+is what a rig host looks like: the boards stay plugged into one machine, and
+anyone can flash through the node.
+
+```bash
+espbrew cluster --role standalone --port 8080 &
+./tools/flash-all.sh --cluster http://localhost:8080
+```
+
+Local or routed is decided by `--cluster`, or by `ESPBREW_CLUSTER` if you set
+it once. With neither, espbrew flashes a board on the machine you are on.
+
+Give the boards stable identities so the rig keeps referring to the same board
+even when USB renumbers the ports. espbrew records these in `espbrew.toml`
+next to the node:
+
+```bash
+espbrew device add /dev/cu.usbmodem1101 --alias lcdkit --chip esp32c3 \
+    --description "ESP32-C3-LCDkit"
+espbrew device add /dev/cu.usbmodem2101 --alias vocat --chip esp32s3 \
+    --description "ESP-VoCat"
+```
+
+For the full `espbrew.toml` format, including stable `by-id` port paths and
+power-managed devices, see `espbrew-example.toml` in the espbrew repository.
+
+## Validate
+
+Every board has its own simulator script, and one host-side check covers the
+real boards.
+
+| Check | Command | Covers |
+|-------|---------|--------|
+| esp-emu | `boards/<board>/run-esp-emu.sh` | both boards |
+| Wokwi | `boards/esp32-c3-lcdkit/run-wokwi.sh` | ESP32-C3-LCDkit only |
+| Real hardware | `./check-hardware.py` | every connected board |
+
+The real-hardware check resets each board over the USB-Serial-JTAG lines,
+captures the console, and asserts the markers:
+
+```bash
+./check-hardware.py              # every connected board
+./check-hardware.py --port /dev/cu.usbmodem1101
+```
+
+## Validation matrix
+
+| Board | Real hardware (`check-hardware.py`) | esp-emu (`run-esp-emu.sh`) | Wokwi (`run-wokwi.sh`) |
+|-------|:-----------------------------------:|:--------------------------:|:----------------------:|
+| ESP32-C3-LCDkit | ✅ | ✅ | ✅ |
+| ESP-VoCat | ✅ | ✅ | ⚠️ |
+
+## Limitations
+
+- **Wokwi has no ESP-VoCat board definition.** The `esp-vocat` board exists in
+  the Wokwi board catalog, but the simulator does not resolve it as a diagram
+  part, so the VoCat is validated on real hardware and in esp-emu only.
+- **The LCD is not emulated.** Neither simulator models the panel. The firmware
+  brings the panel up over SPI or QSPI and prints `BACKLIGHT_ON` before the
+  render loop starts, so a simulator can boot the firmware and assert the
+  console marker, but it cannot show a pixel. Seeing the color bar and the ball
+  needs a real board.
+- **No power control.** espbrew can switch the power of boards behind a
+  power-controllable USB hub. This example does not use it, so the rig has no
+  way to recover a board that has hung at the power level.
+
+## What this validates
+
+- A board bank can be built, flashed, and checked from one host without
+  switching board configurations. Each board directory pins its own target.
+- The same demo runs on two chips and two panels, with the framebuffer format
+  as the per-board decision: RGB332 in internal RAM on the C3, RGB565 in PSRAM
+  on the VoCat.
+- A board can be flashed by its own technology tool or by espbrew, and both
+  work from the same directory with no extra configuration.
+- With more than one board attached, naming the port and confirming the chip
+  behind it keeps flashing aimed at the right board.
+- The same assertion pattern works per board and across the whole rig.
+
+## Next steps
+
+1. Add a health-check firmware so an unhealthy board can be quarantined.
+2. Drive the rig from a test runner that fans out over every board at once.
+3. Route flashing through an espbrew node to turn the desk into a rig.

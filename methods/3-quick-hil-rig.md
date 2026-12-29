@@ -30,6 +30,50 @@ must reach them over TCP/IP rather than local USB.
 - **Stable device naming** so boards keep their identity across replugs.
 - A test harness: **pytest-embedded** (multi-DUT capable) or your own runner.
 
+## Flashing at this level
+
+Every board is still on local USB, so the technology's own tool is the
+straightforward path: build inside the board directory and flash it with
+`idf.py flash`. A cluster flasher such as espbrew does the same job from the
+same directory and needs no image paths, because it recognises the project and
+reads its flash plan.
+
+The two are nearly equal here. What separates them is Level 4, where boards
+move onto the network and the technology tool no longer reaches them.
+
+### Flashing more than one board safely
+
+There is more than one workable answer to "which board do I mean," and they
+compose. One is to give every board a stable name with `by-id` symlinks (see
+below). Another is to name the port at flash time and confirm the chip behind
+it. The second is the smallest change to a desk workflow, so it is the one this
+example uses.
+
+A rig holds several boards, so `idf.py flash` with no `-p` has no way to know
+which board you mean. Be explicit about the port. Each board is its own
+project, and its target is pinned in that project's `sdkconfig.defaults`, so
+you flash each project to the port its board lives on:
+
+```bash
+idf.py -C boards/esp32-c3-lcdkit -p /dev/cu.usbmodem1101 flash
+idf.py -C boards/esp32-s3-vocat  -p /dev/cu.usbmodem2101 flash
+```
+
+USB renumbers ports on a replug, so a port name on its own is not a stable
+board identity. Before you flash, confirm which chip really sits on each port.
+`esptool chip-id` connects to a port and reports the chip without writing to
+flash:
+
+```bash
+esptool --port /dev/cu.usbmodem1101 chip-id
+esptool --port /dev/cu.usbmodem2101 chip-id
+```
+
+Match the chip to the project target before you flash. The MAC address esptool
+prints is a stable per-board identity, which helps when a rig holds two boards
+of the same chip. On Linux the `by-id` symlinks from the next section give the
+same stability at the device-name level.
+
 ## Setup
 
 ### 1. Physical bench
@@ -79,6 +123,17 @@ def test_two_boards(dut):
     dut[1].expect("slave ready")
 ```
 
+## Driving the rig with an agent
+
+Everything in this chapter is a surface an AI agent can drive. ESP-IDF exposes
+the same build-flash-monitor tools over MCP, so an agent can flash a board,
+watch its serial output, and assert markers without a human at the keyboard.
+That is a level of its own, see [Level 6: Agent-driven HIL](6-agent-driven-hil.md).
+
+What matters here is that the bench you build is what makes an agent's runs
+trustworthy. Stable device names, power control, and the health gate mean an
+agent never chases a phantom failure on a board that was never fit to test.
+
 ## Common traps at this level
 
 1. **UART handling** — still the #1 source of flakiness. Read
@@ -101,6 +156,18 @@ def test_two_boards(dut):
 - Repeatable, unattended regression across a board bank.
 - Recovery from wedged boards without human intervention.
 - Trustworthy results: health-gated, stably-named, power-controlled.
+
+## Validated example
+
+→ [examples/3-quick-hil-rig](../examples/3-quick-hil-rig/) — a raylib display
+demo for an ESP32-C3-LCDkit and an ESP-VoCat, held in one directory as a board
+bank. Each board is a complete, self-contained ESP-IDF project that drives its
+own panel; the same color-bar-and-ball demo runs on both, with the framebuffer
+format as the per-board decision. Flashing is shown both ways, with `idf.py
+flash` and with espbrew, including the safe multi-board workflow, and a single
+host script resets every connected board and asserts the same markers. See the
+[example README](../examples/3-quick-hil-rig/README.md) for the run
+instructions and the limitations it hits.
 
 ## Next
 

@@ -1,0 +1,7 @@
+# Wokwi project configuration for the ESP32-C3-LCDkit hello display firmware.
+# Paths are relative to this file (the board project root).
+# See https://docs.wokwi.com/vscode/project-config
+[wokwi]
+version = 1
+firmware = 'build/flasher_args.json'
+elf = 'build/hello_esp32_c3_lcdkit.elf'
