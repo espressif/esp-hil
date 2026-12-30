@@ -52,6 +52,11 @@ TinyGo included.
 | TinyGo | ✅ | A TinyGo-aware converter writes the single image at 0x0 (byte-identical to `tinygo build`), and the chip + port are inferred from the build artifact. See below. |
 | MicroPython | n/a | A script uploaded over the REPL is not a flash job. |
 
+espbrew validates ESP-IDF-format images before flashing: header sanity and
+checksum. A corrupt artifact is rejected on the spot, naming the file, instead
+of being written and leaving a board that boot-loops. `--verify-images` relaxes
+this (`warn` logs and flashes anyway, `off` skips).
+
 ### espbrew and TinyGo
 
 A TinyGo ESP32 app is a **single image flashed at 0x0 and loaded directly by the

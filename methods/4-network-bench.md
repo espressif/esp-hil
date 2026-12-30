@@ -104,10 +104,10 @@ involved (UART/esptool over the node's USB, and network options such as
 ## A validated workflow with espbrew
 
 `espbrew` (client) and `espbrew-node` (firmware) implement this pattern end to
-end. The workflow below was validated on a bench with one node and an
-ESP32-C3-LCDkit target: every technology track of the
-[Level 3 example](../examples/3-quick-hil-rig/README.md) was flashed through
-the node and boot-verified over the network.
+end. The workflow below was validated on two bench nodes with two targets —
+an ESP32-C3-LCD-Kit and an ESP32-S3-VoCat: every compiled technology track of
+the [Level 3 example](../examples/3-quick-hil-rig/README.md) was flashed
+through a node and boot-verified over the network on both boards.
 
 ### Point the client at the node
 
@@ -145,6 +145,16 @@ the technology:
 | TinyGo | `espbrew flash --cluster=$CLUSTER` (from the board directory) | writes the single image at 0x0 and infers the chip from the build artifact |
 | Rust | `espbrew flash --cluster=$CLUSTER --fs 2MB` (from the board directory) | flashes partition table + app at the partition offset, preserving the existing bootloader; `--fs` names the target's flash size so the generated table fits |
 | MicroPython | `espbrew flash --cluster=$CLUSTER --offset 0 <firmware>.bin` | flashes the full firmware image at 0x0 |
+
+### Validated targets
+
+| Target | Tracks flashed through the node and boot-verified |
+|--------|---------------------------------------------------|
+| ESP32-C3-LCD-Kit | ESP-IDF, Arduino, TinyGo, Rust, MicroPython |
+| ESP32-S3-VoCat | ESP-IDF, Arduino, TinyGo, Rust |
+
+MicroPython has no ESP32-S3-VoCat variant in the Level 3 example, so that
+track is validated on the C3 only.
 
 The Rust row names the flash size explicitly. espbrew resolves it in priority
 order: the `--fs` flag, then `flash_size` in `espbrew.toml`'s device list, then
@@ -196,14 +206,29 @@ commands for a two-board rig.
 1. **Network is not local USB.** Latency, reconnects, and Wi-Fi dropouts are
    real. Design the API to be idempotent and resumable; a dropped session must
    not leave a target half-flashed.
-2. **Power and data are separate.** A node's USB port powers the target; if
+2. **A successful flash is not a booted board.** A flash command reports
+   success when the write completed from the tool's point of view — not when
+   the target actually boots. A flash can report success while the board
+   boot-loops, because the write never landed or landed corrupted. The only
+   proof is a reset with your markers on the console. If they do not arrive,
+   treat the flash as failed and re-flash. If a node keeps reporting success on
+   a boot-looping target, its flash worker may be in a bad state — check the
+   node status (`uptime_s`, `last_reset_reason`), restart it, and retry.
+3. **Power and data are separate.** A node's USB port powers the target; if
    you also control power, make sure a power cycle does not orphan the USB
    session.
-3. **Firmware self-update risk.** Nodes that OTA themselves can brick if an
+4. **Some boards split power and data into different connectors.** The
+   ESP32-S31-Korvo, for example, has a USB-A data port and a separate PWR
+   connector. A cable in the PWR connector powers the board but gives no USB
+   path, so the node reports `target_connected: false` and flashing fails
+   with "no target connected". Before blaming the node or the cable, check
+   which connector the cable is in, and confirm `target_connected` in the
+   devices API before flashing.
+5. **Firmware self-update risk.** Nodes that OTA themselves can brick if an
    update is interrupted. Keep a recovery path (physical reflash) for nodes.
-4. **Identity vs. discovery.** Auto-discovery is convenient but can probe a
+6. **Identity vs. discovery.** Auto-discovery is convenient but can probe a
    busy port. Prefer explicit identity mapping for anything automated.
-5. **Security.** A network-attached flasher can reflash any board it reaches.
+7. **Security.** A network-attached flasher can reflash any board it reaches.
    Segment the bench network, serve the cluster API over HTTPS, and
    authenticate clients — this matters more at Level 7 (regulated markets).
 
