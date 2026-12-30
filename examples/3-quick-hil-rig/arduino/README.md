@@ -6,7 +6,7 @@
 
 The same color-bar-and-bouncing-ball demo as the ESP-IDF and Rust tracks,
 written as Arduino sketches. Both boards are validated in esp-emu and were
-flashed to real hardware through espbrew (2026-12-29).
+flashed to real hardware through espbrew.
 
 ## Board mapping
 
@@ -85,15 +85,15 @@ Then verify the board from the example root:
 python3 ../check-hardware.py --port /dev/cu.usbmodem1101
 ```
 
-Both sketches were flashed this way and passed on real hardware
-(2026-12-29): `check-hardware.py` asserted `BACKLIGHT_ON` and
+Both sketches were flashed this way and passed on real hardware:
+`check-hardware.py` asserted `BACKLIGHT_ON` and
 `MOTION_DRAWN` on both boards.
 
 ## VoCat display rendering — confirmed on hardware
 
 esp-emu validates boot and serial markers only. The ST77916 QSPI display path
-(colors, orientation, pixel byte order) was confirmed on real hardware
-2026-12-29: the rendered scene is stable and correct. The sketch mirrors the
+(colors, orientation, pixel byte order) was confirmed on real hardware: the
+rendered scene is stable and correct. The sketch mirrors the
 hardware-validated ESP-IDF track:
 
 - MADCTL 0x80 (MY=1, MX=0) — confirmed upright on hardware.

@@ -14,10 +14,9 @@ Arduino) so the running firmware is identifiable at a glance.
 ## Why there is no ESP-VoCat variant yet
 
 The VoCat's ST77916 panel is wired for QSPI (four data lines), and
-MicroPython's `machine.SPI` is single-line only. An earlier revision of this
-README said that made the VoCat impossible from MicroPython. The TinyGo track
-disproved that: the panel's QSPI instruction byte `0x02` selects a single-lane
-data phase, so a single-line SPI host can drive the panel end to end (see the
+MicroPython's `machine.SPI` is single-line only. A single-line SPI host can
+still drive the panel: the panel's QSPI instruction byte `0x02` selects a
+single-lane data phase, which the TinyGo track demonstrates end to end (see the
 TinyGo README). A MicroPython VoCat variant is therefore feasible with the
 same framing, but it is not validated yet, so this track ships the C3 script
 only. The ESP-IDF, Rust, Arduino, and TinyGo tracks cover the VoCat.

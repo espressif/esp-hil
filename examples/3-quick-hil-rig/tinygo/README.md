@@ -19,11 +19,9 @@ inside the board directory.
 
 ## ESP-VoCat: single-line SPI over a QSPI panel
 
-An earlier revision of this README claimed the VoCat could not be driven from
-TinyGo, because its ST77916 panel is wired for QSPI (four data lines) while
-TinyGo's `machine.SPI` is single-line. That limitation is wrong — disproved on
-hardware (2026-12-29) with a working color-bar-and-ball picture on the
-ESP32-S3-VoCat, and shipped as `esp32-s3-vocat/`.
+The VoCat's ST77916 panel is wired for QSPI (four data lines) and TinyGo's
+`machine.SPI` is single-line, yet TinyGo drives the panel end to end — a working
+color-bar-and-ball picture on the ESP32-S3-VoCat ships as `esp32-s3-vocat/`.
 
 The catch is in the ST77916 datasheet (§8.8.5, "Quad-SPI Interface"). The QSPI
 *instruction byte* selects the lane count of the data phase, and every
@@ -115,15 +113,17 @@ cd esp32-s3-vocat
 tinygo flash -target esp32s3-generic -port /dev/cu.usbmodem2101
 ```
 
-Both were bench-validated 2026-12-29: the flash completes, the board boots,
+Both were bench-validated: the flash completes, the board boots,
 and `check-hardware.py` asserts both markers. Add `-monitor` to watch the
 console output live.
 
 Note that TinyGo ESP32 apps are single images flashed at offset 0x0 and
 loaded directly by the ROM — there is no second-stage bootloader or partition
-table in the picture. That is why `tinygo flash` is the supported path here,
-and why espbrew cannot flash this firmware yet (its ELF conversion assumes
-the ESP-IDF split layout; feedback filed with the espbrew developer).
+table in the picture. That is why `tinygo flash` is the native path here.
+espbrew supports this firmware too: a TinyGo-aware converter writes the single
+image at 0x0 (byte-identical to `tinygo build`) and infers the chip and port
+from the build artifact, so a bare `espbrew flash` in a board directory works
+on a multi-board rig.
 
 ## Markers
 

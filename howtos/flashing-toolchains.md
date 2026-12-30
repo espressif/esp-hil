@@ -30,8 +30,8 @@ MicroPython is not flashed at all.
 
 Second, **the native tool knows its own layout**. `idf.py`, `espflash`,
 `tinygo flash`, and `arduino-cli` each flash their language's layout correctly.
-A generic tool has to guess, and guessing wrong is what breaks espbrew on
-TinyGo, below.
+A generic tool has to account for each layout, which is why espbrew ships a
+dedicated converter per layout family — including a TinyGo-aware one, below.
 
 ## espbrew as a unified alternative
 
@@ -40,50 +40,58 @@ with no arguments. It is the shortest way to refresh a whole rig, and it earns
 its place at Level 4 (network bench), where `idf.py flash` no longer reaches the
 boards because they sit on a remote node's USB ports.
 
-espbrew is nonetheless **not** universally safe. Its support depends on whether
-the language's flash layout matches what espbrew's conversion assumes.
+espbrew's support depends on whether the language's flash layout matches what
+espbrew's conversion assumes. It covers every compiled track in this rig,
+TinyGo included.
 
 | Track | espbrew | Why |
 |-------|:-------:|-----|
 | ESP-IDF | ✅ | Reads `flash_args` and flashes bootloader + partition table + app at their real offsets. |
 | Arduino | ✅ | Build artifacts are already in ESP-IDF layout, flashed in multi-image mode (name `--chip` and `--port`). |
 | Rust | ⚠️ | Detected as `rust-esp` and flashed app-only at the app offset, relying on an existing bootloader + partition table. The esp-hil Rust track uses `espflash` instead. |
-| TinyGo | ❌ | Not flashed — espbrew has no TinyGo flash path. Use `tinygo flash`. See below. |
+| TinyGo | ✅ | A TinyGo-aware converter writes the single image at 0x0 (byte-identical to `tinygo build`), and the chip + port are inferred from the build artifact. See below. |
 | MicroPython | n/a | A script uploaded over the REPL is not a flash job. |
 
-### Why espbrew does not flash TinyGo
+### espbrew and TinyGo
 
 A TinyGo ESP32 app is a **single image flashed at 0x0 and loaded directly by the
 ROM**, with no second-stage bootloader and no partition table. `tinygo flash`
-does exactly that.
+does exactly that:
 
 ```
 Flash begin: 5169 bytes at 0x00000000 (1 compressed blocks)
 ```
 
-espbrew's flash model is the ESP-IDF split layout (bootloader at 0x0, partition
-table at 0x8000, app at 0x10000), and it has no TinyGo-aware path. Running
-`espbrew flash` in a TinyGo project does not flash it: auto-detection resolves
-nothing to write and the command exits with a usage error. Handing it a TinyGo
-image explicitly does not help either, because the conversion still assumes the
-split layout rather than a single image at 0x0. The behaviour and the fix
-options are filed with the espbrew developer.
+espbrew's flash model is otherwise the ESP-IDF split layout (bootloader at 0x0,
+partition table at 0x8000, app at 0x10000). To handle TinyGo correctly, espbrew
+ships a **TinyGo-aware converter** that replicates TinyGo's own image builder:
+it writes the single image at 0x0, byte-identical to `tinygo build -o out.bin`.
+Every path (bare `espbrew flash`, an explicit `.bin` or `.elf`, multi-image,
+local or cluster) flashes the single image at 0x0.
 
-So flash TinyGo apps with `tinygo flash`.
+espbrew also reads the chip and the right port from the build artifact, so a
+bare `espbrew flash` in a TinyGo board directory infers the chip (for example
+`esp32s3` from an `esp32s3-generic` build) and selects the matching port on a
+multi-board rig instead of grabbing the first one.
+
+Verified on the Level 3 rig: bare, explicit `.bin`, and explicit `.elf` flashes
+on the ESP32-C3-LCDkit and a bare flash on the ESP32-S3-VoCat all flash at 0x0
+and boot; `check-hardware.py` passes on both. `tinygo flash` remains the native
+path and is always correct; espbrew is a valid unified alternative for TinyGo.
 
 ### Choosing the port and chip on a multi-board rig
 
-A rig holds several ESP devices, so a bare `espbrew flash` (or any
-auto-detecting flasher) picks the *first* port it finds and guesses the chip,
-which may not be the board you mean. It helps to be explicit.
+A rig holds several ESP devices, so it helps to be sure the flash lands on the
+board you mean. espbrew now infers the chip from the project's build artifact
+and selects the matching port — a bare `espbrew flash` in an `esp32s3-generic`
+directory picks the S3's port on a two-board rig, not the first one. Being
+explicit remains the clearest habit:
 
 ```bash
 espbrew flash --port /dev/cu.usbmodem2101 --chip esp32s3
 ```
 
-It is worth checking before you flash. On an `esp32s3-generic` project espbrew
-once auto-detected the chip as `esp32c3` and aimed at the wrong port. You can
-confirm which chip sits on each port without writing to flash.
+You can confirm which chip sits on each port without writing to flash.
 
 ```bash
 esptool --port /dev/cu.usbmodem1101 chip-id   # → ESP32-C3
@@ -101,9 +109,10 @@ picture.
   and always correct.
 - **A whole rig of ESP-IDF or Arduino boards** is shortest to refresh with
   espbrew (or the example's `tools/flash-all.sh`).
-- **A TinyGo board** always takes `tinygo flash` — espbrew has no TinyGo flash path.
+- **A TinyGo board** takes `tinygo flash` (the native path) or espbrew — both
+  write the single image at 0x0, and espbrew infers the chip and port.
 - **A network bench (Level 4)** routes flashing to the node that owns the ports
-  through espbrew, and still avoids it for TinyGo.
+  through espbrew, TinyGo included.
 - **Recovery from a bad flash** comes back to the native tool (`esptool`,
   `espflash`, `tinygo flash`). Keep it reachable even when espbrew is the daily
   driver.

@@ -160,10 +160,10 @@ machine. espbrew earns its place at higher levels, where boards sit on the
 network and `idf.py flash` no longer reaches them. See
 [Level 4: Network bench](../../methods/4-network-bench.md).
 
-This covers the ESP-IDF track. espbrew is **not** a valid path for the TinyGo
-track: it has no TinyGo flash path (its conversion assumes the ESP-IDF split
-layout, not a TinyGo single-image app), so TinyGo is always flashed with
-`tinygo flash`. The
+This covers the ESP-IDF track. espbrew also supports the TinyGo track: a
+TinyGo-aware converter writes the single image at 0x0 and infers the chip and
+port from the build artifact, so `tinygo flash` stays the native path while
+espbrew is a valid unified alternative. The
 [flashing-toolchains howto](../../howtos/flashing-toolchains.md) maps every
 language to its tool and lists where espbrew does and does not apply.
 
@@ -246,6 +246,13 @@ captures the console, and asserts the markers:
 - **No power control.** espbrew can switch the power of boards behind a
   power-controllable USB hub. This example does not use it, so the rig has no
   way to recover a board that has hung at the power level.
+- **The MicroPython track covers the ESP32-C3-LCDkit only.** There is no
+  ESP-VoCat variant for MicroPython. This is not a technical barrier: the
+  single-lane SPI framing that drives the VoCat's QSPI-wired ST77916 panel was
+  proven by the TinyGo track, and MicroPython's `machine.SPI` is single-line
+  too. The variant simply has not been built or validated on hardware yet, so
+  it is not shipped. The ESP-IDF, Rust, Arduino, and TinyGo tracks cover the
+  VoCat.
 
 ## What this validates
 
@@ -278,7 +285,7 @@ flow. The C3 sketch uses the Arduino_GFX library; the VoCat sketch drives the
 ST77916 QSPI panel directly via `esp_lcd_panel_io_spi` (the Arduino core ships
 the esp_lcd infrastructure but not the ST77916 panel component). Both are
 esp-emu validated, and both were flashed to real hardware through espbrew and
-passed `check-hardware.py` (2026-12-29). See its README for toolchain, build
+passed `check-hardware.py`. See its README for toolchain, build
 and flash commands, and the VoCat display-rendering caveat.
 
 ## MicroPython and TinyGo variants
@@ -294,14 +301,12 @@ MicroPython and TinyGo-gopher blue on TinyGo. Both are esp-emu validated. See
 their READMEs for the heap/band-rendering notes (MicroPython) and the manual
 CS/DC notes (TinyGo).
 
-An earlier revision of this README said a VoCat variant could not work for
-TinyGo, because the ST77916 is wired for QSPI and no language SPI abstraction
-exposes quad mode. That is no longer true. The TinyGo README documents how the
-panel's QSPI instruction byte `0x02` selects a single-lane data phase, so
-TinyGo's single-line SPI drives the VoCat panel end to end — verified on the
-ESP32-S3-VoCat (2026-12-29), and shipped as
-[`tinygo/esp32-s3-vocat/`](tinygo/esp32-s3-vocat/). The MicroPython track stays
-C3-only for now.
+The TinyGo track drives the VoCat's QSPI-wired ST77916 panel over single-line
+SPI: the panel's QSPI instruction byte `0x02` selects a single-lane data phase,
+so a single-line SPI host drives the panel end to end. The TinyGo README
+documents this in detail. The variant ships as
+[`tinygo/esp32-s3-vocat/`](tinygo/esp32-s3-vocat/) and is validated on real
+hardware. The MicroPython track covers the C3 only.
 
 ## Next steps
 

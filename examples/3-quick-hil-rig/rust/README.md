@@ -67,7 +67,7 @@ pass the port explicitly there too.
   initialises the ST77916 with `MADCTL 0x00`. The ESP-IDF version of this
   example needed the MY mirror (`0x80`) for an upright image on the test
   board, so the Rust example sends `MADCTL 0x80` after init (see the comment
-  in `src/main.rs`). Confirmed upright on the test VoCat (2026-12-29). If
+  in `src/main.rs`). Confirmed upright on the test VoCat. If
   your board shows the scene upside down, drop that line.
 - **Ball rendering.** The ball is drawn as a white circle with a black rim
   (a slightly larger black circle underneath), matching the ESP-IDF/raylib
