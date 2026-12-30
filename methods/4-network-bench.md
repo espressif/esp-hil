@@ -70,6 +70,23 @@ variants. Each node needs:
 - A USB host port for the target board.
 - Optionally: per-port USB power switching, a camera, status LED.
 
+The [espbrew-node](https://github.com/georgik/espbrew-node) firmware ships
+board projects for several node designs; these are the ones validated on a
+bench:
+
+| Node board | Network | Notes |
+|---|---|---|
+| ESP32-S31 Korvo-1 | Wi-Fi | Camera support; no Ethernet |
+| ESP32-P4 Function EV board | Ethernet (RMII) | The board's ESP32-C6 (ESP32-C5 on the P4X variant) adds Wi-Fi for the board's own use; the node firmware serves the cluster API over the P4's Ethernet |
+| M5Stack Unit PoE-P4 | PoE + Ethernet (RMII) | Power over Ethernet; no auxiliary radio |
+
+The ESP32-P4 chip has no Wi-Fi radio of its own. The Function EV board pairs
+it with an ESP32-C6 (the P4X variant with an ESP32-C5), so the board can do
+wireless — but the node firmware reaches the cluster API over the P4's
+Ethernet. The Unit PoE-P4 has no auxiliary radio: it is Ethernet/PoE only.
+When power and data cabling matter, the PoE variant removes the separate
+supply wire at the cost of a PoE-capable switch or a PoE injector.
+
 ### 2. Stand up the cluster
 
 Run a **leader** node (or a small server) that presents the bench API and job
@@ -104,10 +121,12 @@ involved (UART/esptool over the node's USB, and network options such as
 ## A validated workflow with espbrew
 
 `espbrew` (client) and `espbrew-node` (firmware) implement this pattern end to
-end. The workflow below was validated on two bench nodes with two targets —
-an ESP32-C3-LCD-Kit and an ESP32-S3-VoCat: every compiled technology track of
-the [Level 3 example](../examples/3-quick-hil-rig/README.md) was flashed
-through a node and boot-verified over the network on both boards.
+end. The workflow below was validated on bench nodes spanning the designs
+above — an ESP32-S31 Korvo-1 (Wi-Fi) and two ESP32-P4 nodes (Function EV
+board, Ethernet; Unit PoE-P4, PoE) — with two targets, an ESP32-C3-LCD-Kit
+and an ESP32-S3-VoCat: every compiled technology track of the
+[Level 3 example](../examples/3-quick-hil-rig/README.md) was flashed through a
+node and boot-verified over the network.
 
 ### Point the client at the node
 
@@ -131,7 +150,10 @@ Two endpoints answer the questions a remote operator actually has:
   `uptime_s` + `last_reset_reason`. The last two matter more than they look: a
   node that crash-loops still answers HTTP between reboots, so a short uptime
   with a `panic` reset reason is how you see the crash loop without a UART
-  cable.
+  cable. Reset reasons also include `wdt` (the firmware hung at runtime and
+  the watchdog recovered it) — a node with a fresh `wdt` or `panic` reset may
+  carry stale flash state, so restart it before trusting a flash result
+  (see trap 2 below).
 
 ### Flash each technology through the node
 
@@ -170,6 +192,20 @@ bootloader rejects any partition table larger than 2 MB — no matter what the
 chip actually holds. A Rust project has no sdkconfig of its own, so on this
 board pass `--fs 2MB` — or set `flash_size = "2MB"` once per board in
 `espbrew.toml` — to match the bootloader on the board.
+
+### Validated node hardware
+
+| Node | Network | Target | Tracks boot-verified through the node |
+|---|---|---|---|
+| ESP32-S31 Korvo-1 | Wi-Fi | ESP32-C3-LCD-Kit | ESP-IDF, Arduino, TinyGo, Rust, MicroPython |
+| ESP32-S31 Korvo-1 | Wi-Fi | ESP32-S3-VoCat | ESP-IDF, Arduino, TinyGo, Rust |
+| ESP32-P4 Function EV board | Ethernet | ESP32-C3-LCD-Kit | ESP-IDF, Arduino, TinyGo, Rust, MicroPython |
+| M5Stack Unit PoE-P4 | PoE + Ethernet | ESP32-C3-LCD-Kit | ESP-IDF, Arduino, TinyGo, Rust, MicroPython |
+
+Every combination above survived a full flash-and-verify cycle. P4-based nodes
+can still trip their watchdog after runtime hangs during long sessions — if a
+node misbehaves, check its status and restart it before trusting a flash
+result (trap 2 below).
 
 ### Verify the flash over the network
 

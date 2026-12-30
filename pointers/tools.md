@@ -38,7 +38,7 @@ patterns follows.
 | Tool / pattern | Role | Level |
 |------|------|-------|
 | **espbrew** (cluster + node) | ESP32 cluster flashing over TCP/IP (HTTP/HTTPS): leader/peer nodes, job queue, USB-hub power control, monitoring, camera snap, Wokwi backends | 3–5 |
-| **espbrew-node** | Network-attached USB flasher *firmware*: flashes/monitors/restarts target boards over Ethernet, OTA self-update | 4 |
+| **espbrew-node** | Network-attached USB flasher *firmware*: flashes/monitors/restarts target boards over Ethernet or Wi-Fi, OTA self-update | 4 |
 | **Open-source bench-coordination frameworks** | The broader embedded community maintains coordinator + exporter + leasing frameworks that speak to many boards; several now support ESP32 via esptool/JTAG drivers. Evaluate before building your own coordinator. | 5 |
 
 ## Health & precondition

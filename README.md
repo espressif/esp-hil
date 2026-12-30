@@ -7,6 +7,9 @@ community. It provides guidance on how to set up HIL testing for ESP32
 firmware. The scope spans from a no-hardware simulation loop to a multi-year,
 compliance-backed product test program.
 
+> **Work in progress.** This repository is under active development and the
+> content is being updated as methods are validated on real benches.
+
 ## What this repository is, and what it is not
 
 **It is** a set of pointers, methods, and step-by-step howtos for building

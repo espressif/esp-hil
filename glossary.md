@@ -59,6 +59,12 @@ A small network-attached board (e.g. an ESP32 with USB host + Ethernet) that
 flashes, monitors, and power-cycles the *target* boards plugged into it, over
 the network. See Level 4.
 
+**PoE (Power over Ethernet)**
+Carrying power and data on one Ethernet cable. A **PoE switch** supplies power
+from its port; a **PoE injector** (midspan) is a small box inserted between an
+ordinary switch and the device, adding power to the cable. PoE lets a network
+flasher node run with a single cable — no separate power supply at the bench.
+
 **Target (board)**
 In the node/target naming: the board under test plugged into a node's USB port
 (not to be confused with "target chip" = the MCU architecture).
