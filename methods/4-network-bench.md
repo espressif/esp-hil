@@ -101,6 +101,96 @@ involved (UART/esptool over the node's USB, and network options such as
   extract it (e.g. via a framebuffer screenshot protocol) so a "snap" returns
   just the board image.
 
+## A validated workflow with espbrew
+
+`espbrew` (client) and `espbrew-node` (firmware) implement this pattern end to
+end. The workflow below was validated on a bench with one node and an
+ESP32-C3-LCDkit target: every technology track of the
+[Level 3 example](../examples/3-quick-hil-rig/README.md) was flashed through
+the node and boot-verified over the network.
+
+### Point the client at the node
+
+```bash
+CLUSTER=http://<node-address>        # no trailing slash — the client appends /api/v1/...
+espbrew flash --cluster=$CLUSTER ...
+```
+
+Or export `ESPBREW_CLUSTER` once per session and drop the flag. A trailing
+slash on the URL produces a double slash and 404s — the one URL mistake worth
+naming.
+
+### Check the bench before flashing
+
+Two endpoints answer the questions a remote operator actually has:
+
+- `GET /api/v1/devices` — the target inventory: chip, board model, and
+  `target_connected`, so you know a board is really plugged in before you
+  flash it.
+- `GET /system/api/v1/system/status` — node firmware version, job status, and
+  `uptime_s` + `last_reset_reason`. The last two matter more than they look: a
+  node that crash-loops still answers HTTP between reboots, so a short uptime
+  with a `panic` reset reason is how you see the crash loop without a UART
+  cable.
+
+### Flash each technology through the node
+
+The node abstracts the flashing protocol; how you name the firmware depends on
+the technology:
+
+| Technology | Command | What the client does |
+|------------|---------|----------------------|
+| ESP-IDF | `espbrew flash --cluster=$CLUSTER` (from the board directory) | auto-detects the project, the chip, and the bootloader / partition-table / app offsets |
+| Arduino | `espbrew flash --cluster=$CLUSTER --bootloader <bl.bin> --partitions <pt.bin> --app <app.bin>` | flashes the three images at the standard offsets |
+| TinyGo | `espbrew flash --cluster=$CLUSTER` (from the board directory) | writes the single image at 0x0 and infers the chip from the build artifact |
+| Rust | `espbrew flash --cluster=$CLUSTER --fs 2MB` (from the board directory) | flashes partition table + app at the partition offset, preserving the existing bootloader; `--fs` names the target's flash size so the generated table fits |
+| MicroPython | `espbrew flash --cluster=$CLUSTER --offset 0 <firmware>.bin` | flashes the full firmware image at 0x0 |
+
+The Rust row names the flash size explicitly. espbrew resolves it in priority
+order: the `--fs` flag, then `flash_size` in `espbrew.toml`'s device list, then
+`CONFIG_ESPTOOLPY_FLASHSIZE` from the project's sdkconfig, then the chip
+default (4 MB) with a visible warning.
+
+The size that matters is the one the target's bootloader verifies against —
+and the bootloader does not query the chip for it. It uses the flash size it
+was built with, stamped into its image header at build time from the project's
+sdkconfig. The ESP32-C3-LCDkit is the example: its physical flash is 4 MB, but
+the Level 3 ESP-IDF project was built with 2 MB (the ESP-IDF default), so its
+bootloader rejects any partition table larger than 2 MB — no matter what the
+chip actually holds. A Rust project has no sdkconfig of its own, so on this
+board pass `--fs 2MB` — or set `flash_size = "2MB"` once per board in
+`espbrew.toml` — to match the bootloader on the board.
+
+### Verify the flash over the network
+
+Reset the target and watch its console through the node's WebSocket stream:
+
+```bash
+espbrew target reset --cluster=$CLUSTER
+espbrew monitor --cluster=$CLUSTER --reset --duration=15
+```
+
+Assert the markers your firmware prints — the Level 3 example prints
+`BACKLIGHT_ON` and `MOTION_DRAWN`, and both arrive over the cluster monitor.
+This is the remote equivalent of the
+[real-hardware check](../examples/3-quick-hil-rig/README.md#validate) you run
+with the board cabled to your machine.
+
+For scripts and agents, every espbrew command takes `--progress`: `json`
+emits one structured event per line on stdout (job submitted, per-image
+progress, done, error), `lines` prints one plain line per state change, and
+`off` stays silent. The animated bar is the default on a terminal; through a
+pipe or in CI, espbrew switches to clean lines on its own.
+
+### Give targets stable identities
+
+USB renumbers ports on a replug, so a port name is not a board identity.
+Register each target with an alias and chip in the node's config
+(`espbrew device add <port> --alias <name> --chip <chip>`), and the bench
+keeps referring to the same board across reboots and re-enumerations. The
+[Level 3 example README](../examples/3-quick-hil-rig/README.md) shows the
+commands for a two-board rig.
+
 ## Common traps at this level
 
 1. **Network is not local USB.** Latency, reconnects, and Wi-Fi dropouts are

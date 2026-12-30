@@ -19,7 +19,10 @@ if ! command -v esp-emu >/dev/null 2>&1; then
     exit 1
 fi
 
-../../tools/build.sh esp32-s3-vocat
+# A stale generated sdkconfig would shadow sdkconfig.defaults, so always
+# build from the board's own defaults.
+rm -f sdkconfig
+idf.py build
 idf.py merge-bin
 
 # Exit as soon as the backlight marker appears; --timeout bounds the run.

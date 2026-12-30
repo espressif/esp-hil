@@ -48,7 +48,7 @@ TinyGo included.
 |-------|:-------:|-----|
 | ESP-IDF | ✅ | Reads `flash_args` and flashes bootloader + partition table + app at their real offsets. |
 | Arduino | ✅ | Build artifacts are already in ESP-IDF layout, flashed in multi-image mode (name `--chip` and `--port`). |
-| Rust | ⚠️ | Detected as `rust-esp` and flashed app-only at the app offset, relying on an existing bootloader + partition table. The esp-hil Rust track uses `espflash` instead. |
+| Rust | ✅ | Detected as `rust-esp` and flashed as partition table + app at the partition offset, preserving the existing bootloader. Name the flash size the target's bootloader was built with via `--fs` (or `flash_size` in `espbrew.toml`, or the project's sdkconfig) so the generated partition table fits it. The esp-hil Rust track uses `espflash` locally. |
 | TinyGo | ✅ | A TinyGo-aware converter writes the single image at 0x0 (byte-identical to `tinygo build`), and the chip + port are inferred from the build artifact. See below. |
 | MicroPython | n/a | A script uploaded over the REPL is not a flash job. |
 
@@ -108,11 +108,13 @@ picture.
 - **One board, one language** reaches for the native tool. It is the simplest
   and always correct.
 - **A whole rig of ESP-IDF or Arduino boards** is shortest to refresh with
-  espbrew (or the example's `tools/flash-all.sh`).
+  espbrew.
 - **A TinyGo board** takes `tinygo flash` (the native path) or espbrew — both
   write the single image at 0x0, and espbrew infers the chip and port.
 - **A network bench (Level 4)** routes flashing to the node that owns the ports
-  through espbrew, TinyGo included.
+  through espbrew, TinyGo included. The
+  [Level 4 method](../methods/4-network-bench.md) carries the validated
+  per-technology workflow.
 - **Recovery from a bad flash** comes back to the native tool (`esptool`,
   `espflash`, `tinygo flash`). Keep it reachable even when espbrew is the daily
   driver.

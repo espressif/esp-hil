@@ -24,7 +24,10 @@ if [ -z "${WOKWI_CLI_TOKEN:-}" ]; then
     exit 1
 fi
 
-../../tools/build.sh esp32-c3-lcdkit
+# A stale generated sdkconfig would shadow sdkconfig.defaults, so always
+# build from the board's own defaults.
+rm -f sdkconfig
+idf.py build
 
 # --expect-text fails the run if the marker never shows up; --timeout bounds
 # the run (exit code 42 on timeout).

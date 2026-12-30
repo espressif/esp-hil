@@ -63,7 +63,8 @@ shared sdkconfig to switch when you move between boards.
 │       └── run-esp-emu.sh
 ├── rust/
 │   ├── esp32-c3-lcdkit/     # standalone Cargo project, Rust no_std (esp-hal)
-│   └── esp32-s3-vocat/      # standalone Cargo project, Rust no_std (esp-hal)
+│   ├── esp32-s3-vocat/      # standalone Cargo project, Rust no_std (esp-hal)
+│   └── run-esp-emu.sh       # esp-emu validation for either board (c3|vocat)
 ├── arduino/
 │   ├── esp32-c3-lcdkit/     # Arduino sketch, ESP32-C3-LCDkit (Arduino_GFX)
 │   ├── esp32-s3-vocat/      # Arduino sketch, ESP-VoCat (raw esp_lcd QSPI)
@@ -73,14 +74,11 @@ shared sdkconfig to switch when you move between boards.
 │   │   ├── main.py          # display script (GC9A01 SPI)
 │   │   └── repl_check.py    # paste-mode REPL driver for the esp-emu check
 │   └── run-esp-emu.sh       # esp-emu validation
-├── tinygo/
-│   ├── esp32-c3-lcdkit/     # standalone Go module, display program (GC9A01 SPI)
-│   ├── esp32-s3-vocat/      # standalone Go module, display program (ST77916
-│   │                        #   over single-line SPI - see the track README)
-│   └── run-esp-emu.sh       # esp-emu validation for either board (c3|vocat)
-└── tools/
-    ├── build.sh             # build one board
-    └── flash-all.sh         # build and flash every board through espbrew
+└── tinygo/
+    ├── esp32-c3-lcdkit/     # standalone Go module, display program (GC9A01 SPI)
+    ├── esp32-s3-vocat/      # standalone Go module, display program (ST77916
+    │                        #   over single-line SPI - see the track README)
+    └── run-esp-emu.sh       # esp-emu validation for either board (c3|vocat)
 ```
 
 Each board's `main` pulls the raylib component and its panel driver from the
@@ -94,14 +92,16 @@ each board directory stays independently readable.
 - `esptool`, which ships with ESP-IDF. It is used for the per-port chip check
   below.
 - pyserial, for the real-hardware check: `pip install pyserial`.
-- espbrew, optional. You only need it for `tools/flash-all.sh` and for routing
-  flashing through a node. `idf.py flash` works without it.
+- espbrew, optional. You only need it for routing flashing through a node.
+  `idf.py flash` works without it.
 
 ## Build
 
+Each board directory is a complete project, so building is a build inside it:
+
 ```bash
-./tools/build.sh esp32-c3-lcdkit
-./tools/build.sh esp32-s3-vocat
+cd c/esp32-c3-lcdkit && idf.py build
+cd c/esp32-s3-vocat && idf.py build
 ```
 
 ## Flash
@@ -167,27 +167,27 @@ espbrew is a valid unified alternative. The
 [flashing-toolchains howto](../../howtos/flashing-toolchains.md) maps every
 language to its tool and lists where espbrew does and does not apply.
 
-### Flash the whole rig
+### Flashing through a node
 
-`tools/flash-all.sh` builds every board and flashes each one through espbrew,
-which is the shortest way to refresh a whole rig:
-
-```bash
-./tools/flash-all.sh
-```
-
-That flashes boards attached to this machine. To route flashing through an
-espbrew node instead, start a standalone node and point the script at it. This
-is what a rig host looks like: the boards stay plugged into one machine, and
-anyone can flash through the node.
+On a rig host, the boards stay plugged into one machine and anyone can flash
+through an espbrew node that owns the ports. Start a standalone node:
 
 ```bash
 espbrew cluster --role standalone --port 8080 &
-./tools/flash-all.sh --cluster http://localhost:8080
 ```
 
-Local or routed is decided by `--cluster`, or by `ESPBREW_CLUSTER` if you set
-it once. With neither, espbrew flashes a board on the machine you are on.
+Then route flashing to it, either per command with `--cluster` or once with
+`ESPBREW_CLUSTER`:
+
+```bash
+cd c/esp32-c3-lcdkit && espbrew flash --cluster http://localhost:8080
+```
+
+With neither, espbrew flashes a board on the machine you are on.
+
+The [Level 4 method](../../methods/4-network-bench.md) covers the full
+validated workflow: per-technology flash commands through the node, bench
+health checks, and remote boot verification over the cluster monitor.
 
 Give the boards stable identities so the rig keeps referring to the same board
 even when USB renumbers the ports. espbrew records these in `espbrew.toml`
